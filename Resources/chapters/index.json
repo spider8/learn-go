@@ -1,0 +1,26 @@
+[
+  {
+    "id": "primeiros-passos",
+    "title": "Olá, Go",
+    "summary": "Por que o Go é pequeno de propósito, como um arquivo vira um executável e por que o compilador recusa variáveis e imports sobrando.",
+    "exercises": ["ola", "sem-uso", "import-sobrando"]
+  },
+  {
+    "id": "variaveis",
+    "title": "Variáveis, tipos e constantes",
+    "summary": "var e :=, o valor zero de cada tipo, os tamanhos dos inteiros, conversões sempre explícitas e constantes calculadas na compilação.",
+    "exercises": ["valor-zero", "recontagem", "media", "lugares"]
+  },
+  {
+    "id": "formatacao",
+    "title": "Formatação e texto",
+    "summary": "Printf e seus verbos, Sprintf para montar texto, o go vet conferindo os modelos, e por que len(\"pão\") é 4: strings são bytes, letras são runas.",
+    "exercises": ["etiqueta", "resumo", "bytes-e-runas", "letras"]
+  },
+  {
+    "id": "condicionais",
+    "title": "Condicionais",
+    "summary": "if sem parênteses e só com bool, a instrução inicial e o seu escopo, switch sem break e o estilo de sair cedo.",
+    "exercises": ["estoque", "conceito", "escopo-do-if", "nivel-de-acesso", "frete"]
+  }
+]
