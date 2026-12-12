@@ -23,6 +23,9 @@ public struct CodeExample: Sendable, Hashable {
     public let source: String
     /// O que o app pôs antes do código na primeira linha de `source`.
     let header: String
+    /// Para cada linha de `source`, a linha de `display` de onde ela veio (contando do zero), ou
+    /// nil para as linhas que o app escreveu e as escondidas com `# `.
+    let shownLine: [Int?]
     /// O programa completo e formatado, para abrir no Rascunho.
     public let editable: String
     public let language: String
@@ -57,6 +60,7 @@ public struct CodeExample: Sendable, Hashable {
             source = body
             header = ""
             editable = body
+            shownLine = []
             return
         }
         display = lines.filter { !Self.isHidden($0) }.joined(separator: "\n")
@@ -66,7 +70,15 @@ public struct CodeExample: Sendable, Hashable {
             if trimmed.hasPrefix("# ") { return String(line.prefix(line.count - trimmed.count)) + trimmed.dropFirst(2) }
             return line
         }.joined(separator: "\n")
-        (source, header, editable) = Self.assemble(code)
+        let assembled = Self.assemble(code)
+        (source, header, editable) = (assembled.source, assembled.header, assembled.editable)
+        var shown: [Int?] = []
+        var visible = 0
+        for line in lines {
+            shown.append(Self.isHidden(line) ? nil : visible)
+            if !Self.isHidden(line) { visible += 1 }
+        }
+        shownLine = assembled.origin.map { $0.flatMap { shown[$0] } }
     }
 
     public var runnable: Bool { mode != .display }
@@ -88,6 +100,8 @@ public struct CodeExample: Sendable, Hashable {
     /// Um arquivo `package main` completo a partir do código de um bloco.
     public static func program(_ code: String) -> String { assemble(code).source }
 
+    typealias Assembled = (source: String, header: String, editable: String, origin: [Int?])
+
     /// O programa de um bloco em duas formas. `source` vai para o compilador: o cabeçalho
     /// (`header`) fica na mesma linha do começo, para os números de linha dos erros baterem com
     /// os do bloco. `editable` é o mesmo programa escrito como uma pessoa escreveria, para o
@@ -96,11 +110,14 @@ public struct CodeExample: Sendable, Hashable {
     /// Sem `func main`, os comandos soltos vão dentro de uma, no lugar em que estão. Funções e
     /// tipos declarados no meio deles não podem ficar dentro do `main` (um método, por exemplo,
     /// só existe no nível do pacote): vão para depois dele, e só essas linhas mudam de número.
-    static func assemble(_ code: String) -> (source: String, header: String, editable: String) {
+    /// `origin` diz, para cada linha de `source`, de que linha de `code` ela veio.
+    static func assemble(_ code: String) -> Assembled {
         let code = code.trimmingSuffixNewline
         let blanked = withoutCommentsAndStrings(code)
+        let lines = code.components(separatedBy: "\n")
+        let same: [Int?] = Array(lines.indices)
         if blanked.range(of: #"(?m)^package\s"#, options: .regularExpression) != nil {
-            return (code + "\n", "", code + "\n")
+            return (code + "\n", "", code + "\n", same)
         }
         let imports = knownPackages.keys.filter { name in
             blanked.range(of: #"(?<![\w.])\#(name)\."#, options: .regularExpression) != nil
@@ -114,10 +131,9 @@ public struct CodeExample: Sendable, Hashable {
         default: editableHeader += "import (\n" + imports.map { "\t\"\($0)\"\n" }.joined() + ")\n\n"
         }
 
-        let lines = code.components(separatedBy: "\n")
         let plain = blanked.components(separatedBy: "\n")
         if plain.contains(where: { $0.range(of: #"^func\s+main\s*\("#, options: .regularExpression) != nil }) {
-            return (header + code + "\n", header, editableHeader + code + "\n")
+            return (header + code + "\n", header, editableHeader + code + "\n", same)
         }
         // Marca as linhas que pertencem a uma declaração de função, de tipo ou de constante. As
         // constantes saem do main junto com as funções, que podem usá-las (um enum com `String`).
@@ -139,12 +155,13 @@ public struct CodeExample: Sendable, Hashable {
         }
         if onlyDeclarations {
             // Só declarações: compila e roda um main vazio.
-            return (header + code + "\nfunc main() {}\n", header, editableHeader + code + "\n\nfunc main() {}\n")
+            return (header + code + "\nfunc main() {}\n", header, editableHeader + code + "\n\nfunc main() {}\n", same + [nil])
         }
         let body = lines.indices.map { declaration[$0] ? "" : lines[$0] }.joined(separator: "\n").trimmingSuffixNewline
         let moved = lines.indices.filter { declaration[$0] }.map { lines[$0] }.joined(separator: "\n")
         header += "func main() { "
         let source = header + body + "\n}\n" + (moved.isEmpty ? "" : moved + "\n")
+        let origin = same + [nil] + lines.indices.filter { declaration[$0] }
 
         // No Rascunho: declarações primeiro, separadas por uma linha em branco, e o main recuado.
         var groups: [String] = []
@@ -155,24 +172,34 @@ public struct CodeExample: Sendable, Hashable {
             .drop { $0.allSatisfy(\.isWhitespace) }
             .map { $0.isEmpty ? $0 : "\t" + $0 }
         let main = "func main() {\n" + mainLines.joined(separator: "\n").trimmingSuffixNewline + "\n}"
-        return (source, header, editableHeader + (groups + [main]).joined(separator: "\n\n") + "\n")
+        return (source, header, editableHeader + (groups + [main]).joined(separator: "\n\n") + "\n", origin)
     }
 
     /// Os erros e o pânico de um exemplo vistos como estão no bloco: sem o cabeçalho que o app
     /// pôs na primeira linha, e com o trecho apontado tirado do código que aparece.
     public func localize(_ outcome: RunOutcome) -> RunOutcome {
-        guard !header.isEmpty else { return outcome }
-        let shown = String(source.dropFirst(header.count))
+        guard !shownLine.isEmpty else { return outcome }
         let width = header.utf8.count
+        // A linha do bloco, e a coluna sem o cabeçalho, de uma linha:coluna de `main.go`.
+        func shown(_ line: Int, _ column: Int?) -> (line: Int, column: Int?)? {
+            guard line >= 1, line <= shownLine.count, let shown = shownLine[line - 1] else { return nil }
+            return (shown + 1, line == 1 ? column.map { max($0 - width, 1) } : column)
+        }
         let diagnostics = outcome.diagnostics.map { d -> Diagnostic in
-            guard let line = d.line, d.file == "main.go" else { return d }
-            let column = line == 1 ? d.column.map { max($0 - width, 1) } : d.column
+            guard let line = d.line, d.file == "main.go", let place = shown(line, d.column) else { return d }
             return Diagnostic(id: d.id, level: d.level, source: d.source, message: d.message, file: d.file,
-                              line: line, column: column,
-                              rendered: Diagnostic.snippet(shown, line: line, column: column) ?? d.rendered)
+                              line: place.line, column: place.column,
+                              rendered: Diagnostic.snippet(display, line: place.line, column: place.column) ?? d.rendered)
+        }
+        var panic = outcome.panic
+        if let p = panic, let location = p.location, location.file == "main.go",
+           let place = shown(location.line, location.column) {
+            panic = RunOutcome.Panic(message: p.message,
+                                     location: SourceLocation(file: location.file, line: place.line, column: place.column),
+                                     fatal: p.fatal)
         }
         return RunOutcome(diagnostics: diagnostics, process: outcome.process, compileTime: outcome.compileTime,
-                          panic: outcome.panic)
+                          panic: panic)
     }
 
     /// O código com comentários e textos trocados por espaços, mantendo as quebras de linha.

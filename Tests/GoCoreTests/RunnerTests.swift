@@ -363,4 +363,25 @@ extension Examples {
         let error = try #require(outcome.errors.first)
         #expect(error.rendered == "1 │ total := 10\n  │ ^")
     }
+
+    /// Uma função que saiu do main para o fim do arquivo continua apontada na linha do bloco.
+    @Test func errorsInMovedDeclarationsPointAtTheShownLine() async throws {
+        guard let toolchain else { return }
+        let body = "func Maior[T any](a, b T) T {\n\tif a > b {\n\t\treturn a\n\t}\n\treturn b\n}\n\nfmt.Println(Maior(3, 8))"
+        let example = CodeExample(info: "go,compile_fail", body: body)
+        let outcome = example.localize(await GoRunner(toolchain: toolchain).run(example.source))
+        let error = try #require(outcome.errors.first)
+        #expect(error.line == 2)
+        #expect(error.rendered.hasPrefix("2 │     if a > b {"))
+    }
+
+    /// Linhas escondidas com `# ` não contam na numeração do que aparece.
+    @Test func hiddenLinesDoNotCount() async throws {
+        guard let toolchain else { return }
+        let example = CodeExample(info: "go,compile_fail", body: "# x := 1\n# _ = x\ntotal := 10")
+        let outcome = example.localize(await GoRunner(toolchain: toolchain).run(example.source))
+        let error = try #require(outcome.errors.first)
+        #expect(error.line == 1)
+        #expect(error.rendered == "1 │ total := 10\n  │ ^")
+    }
 }
