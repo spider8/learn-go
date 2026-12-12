@@ -72,6 +72,38 @@ conteúdo.
 - **Texto com crases em `Text(String)` aparece com as crases.** Estados vazios e introduções que
   citam `go test` passam por `LocalizedStringKey`.
 
+## Dois idiomas
+
+- **O curso existe duas vezes, com os mesmos ids** (`Resources/en` e `Resources/pt`). Um
+  capítulo, bloco de código, título, teste, dica ou opção de previsão a mais num só dos lados
+  quebra o `LanguageTests`. Mudou um, mude o outro no mesmo commit.
+- **O inglês traduz também o código**: nomes de funções, tipos e testes, comentários e o que os
+  programas imprimem. Por isso o trecho do `erro:` de um bloco e o `expect.error` de uma previsão
+  podem mudar entre os idiomas (citam nomes), e a saída esperada de uma previsão que imprime
+  texto também. A paridade compara só se o trecho existe, não o texto.
+- **Os testes ingleses chamam `check(t, what, got, want)`**, e o app lê as linhas `got:` e
+  `want:`; no português continuam `confira` e `obtido:`/`esperado:`. O `GoRunner` escreve a
+  função do idioma do exercício (`helper_test.go` ou `apoio_test.go`). Nenhum exercício pode
+  declarar `check`, `show`, `confira` ou `mostra`.
+- **O arquivo do aluno tem nome inglês** (`"file"` no `exercise.json`: `divide` para `dividir`).
+  Nunca com sufixo `_test`, `_linux`, `_arm64` e afins: o Go lê esses sufixos como restrição de
+  plataforma e o arquivo some da compilação, com um erro que não aponta para o nome.
+- **As dicas que citam uma mensagem** seguem ``The compiler says `…` `` ou ``go vet says `…` ``
+  no inglês, e o teste confere a citação contra o erro do código inicial, como no português.
+- **As respostas erradas ficam em `WrongAnswers/<idioma>/<id>/`, com os mesmos nomes de arquivo
+  nos dois lados**; o teste confere o espelho.
+- **Trocar de idioma troca o arquivo de progresso** (`progresso.json` em português, o nome de
+  sempre; `progress-en.json` em inglês). `ProgressStore.switchFile` grava antes o que estava
+  pendente no arquivo antigo.
+- **`-lang en|pt` vale só para aquela execução**; a escolha do menu fica em `appLanguage`.
+- **Exemplos que dependem de palavras portuguesas foram adaptados, não traduzidos ao pé da
+  letra**: contagens de bytes e runas usam palavras inglesas com acento (`née`, `résumé`,
+  `café au lait`), dinheiro é `Cents`/`Dollars` com ponto decimal, tamanhos são S/M/L/XL. Ao
+  mexer num desses exemplos, refaça as contas que o texto cita no idioma em que mexeu.
+- **`git add <caminhos>` não isola o commit**: o que já estava no índice (um `git mv`, por
+  exemplo) entra junto. Antes de commitar um lote, confira `git diff --cached --stat`. As
+  renomeações dos READMEs e das capturas entraram assim no commit dos capítulos 1 a 6.
+
 ## Testar na VM
 
 - A VM "macOS VM Go" não tem Homebrew nem senha de administrador à mão: o Go entra pelo tarball
