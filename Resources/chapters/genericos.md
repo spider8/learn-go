@@ -58,7 +58,8 @@ func Maior[T cmp.Ordered](a, b T) T {
 	return b
 }
 
-fmt.Println(Maior(3, 8), Maior("abacaxi", "banana"), Maior(2.5, -1.0))
+fmt.Println(Maior(3, 8), Maior(2.5, -1.0))
+fmt.Println(Maior("abacaxi", "banana"))
 ```
 
 ## Uma restrição própria

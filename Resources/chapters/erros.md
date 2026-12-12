@@ -74,7 +74,8 @@ type ErroDeSaldo struct {
 }
 
 func (e ErroDeSaldo) Error() string {
-	return fmt.Sprintf("saldo insuficiente: tem %d, pediu %d", e.Saldo, e.Pedido)
+	return fmt.Sprintf("saldo insuficiente: tem %d, pediu %d",
+		e.Saldo, e.Pedido)
 }
 
 func Sacar(saldo, valor int) (int, error) {

@@ -159,7 +159,9 @@ const (
 )
 
 func LerNivel(texto string) (Nivel, error) {
-	niveis := map[string]Nivel{"debug": Debug, "info": Info, "alerta": Alerta, "erro": Erro}
+	niveis := map[string]Nivel{
+		"debug": Debug, "info": Info, "alerta": Alerta, "erro": Erro,
+	}
 	n, ok := niveis[strings.ToLower(texto)]
 	if !ok {
 		return 0, fmt.Errorf("nível desconhecido: %q", texto)

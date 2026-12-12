@@ -156,7 +156,8 @@ func TestComDesconto(t *testing.T) {
 	}
 	for _, c := range casos {
 		if got := ComDesconto(c.valor, c.percentual); got != c.quero {
-			t.Errorf("ComDesconto(%d, %d) = %d, quero %d", c.valor, c.percentual, got, c.quero)
+			t.Errorf("ComDesconto(%d, %d) = %d, quero %d",
+				c.valor, c.percentual, got, c.quero)
 		}
 	}
 }

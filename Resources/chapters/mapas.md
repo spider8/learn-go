@@ -80,7 +80,9 @@ Diferente do `append`, que cria o array quando a slice é `nil`, um mapa precisa
 O `for range` sobre um mapa entrega chave e valor, numa ordem que o Go sorteia de propósito a cada laço, para ninguém depender dela:
 
 ```go
-capitais := map[string]string{"PE": "Recife", "BA": "Salvador", "CE": "Fortaleza"}
+capitais := map[string]string{
+	"PE": "Recife", "BA": "Salvador", "CE": "Fortaleza",
+}
 for uf, cidade := range capitais {
 	fmt.Println(uf, cidade)
 }
@@ -91,7 +93,9 @@ Rode o exemplo algumas vezes: a ordem muda.
 Quando a ordem importa (para mostrar na tela, para um teste), pegue as chaves, ordene e percorra a lista ordenada. Os pacotes `maps` e `slices` fazem isso em uma linha:
 
 ```go
-capitais := map[string]string{"PE": "Recife", "BA": "Salvador", "CE": "Fortaleza"}
+capitais := map[string]string{
+	"PE": "Recife", "BA": "Salvador", "CE": "Fortaleza",
+}
 for _, uf := range slices.Sorted(maps.Keys(capitais)) {
 	fmt.Println(uf, capitais[uf])
 }

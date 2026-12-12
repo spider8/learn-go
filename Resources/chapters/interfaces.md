@@ -29,7 +29,8 @@ func AreaTotal(a, b Forma) float64 {
 	return a.Area() + b.Area()
 }
 
-fmt.Printf("%.2f\n", AreaTotal(Retangulo{Largura: 3, Altura: 2}, Circulo{Raio: 1}))
+total := AreaTotal(Retangulo{Largura: 3, Altura: 2}, Circulo{Raio: 1})
+fmt.Printf("%.2f\n", total)
 ```
 
 `AreaTotal` não sabe nada de retângulos nem de círculos. Ela recebe duas `Forma`, chama `Area` em cada uma, e quem decide qual código roda é o tipo do valor que chegou. Amanhã, um `Triangulo` com um método `Area() float64` funciona com ela sem mudar uma linha.
