@@ -10,7 +10,7 @@
 #   ./build.sh run -route exercise:ola -test solution
 #                                      roda os testes com a solução (ou starter, ou um arquivo .go)
 #                                      sem gravar no progresso; no rascunho, executa o código
-#   ./build.sh run -toolchain missing  finge que o Go não está instalado
+#   ./build.sh run -toolchain missing  finge que o Go não está instalado (old: que é velho demais)
 set -euo pipefail
 cd "$(dirname "$0")"
 
