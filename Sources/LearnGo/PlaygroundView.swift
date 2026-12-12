@@ -161,7 +161,11 @@ struct PlaygroundView: View {
                 CodeEditor(text: $playground.code, marks: playground.marks, revealLine: revealLine) { playground.run() }
                     .frame(minHeight: 160, idealHeight: 420)
                     .background(Theme.panel)
-                output
+                // Um contêiner fixo em volta da saída: quando o VSplitView via a segunda metade
+                // trocar de tipo (estado vazio, progresso, resultado), o editor descia e deixava
+                // uma faixa vazia em cima.
+                VStack(spacing: 0) { output }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .frame(minHeight: 160, idealHeight: 280)
             }
         }

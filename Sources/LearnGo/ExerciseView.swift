@@ -31,13 +31,15 @@ struct ExerciseView: View {
                     CodeEditor(text: $session.code, marks: session.marks, revealLine: revealLine) { session.runTests() }
                         .frame(minHeight: 160, idealHeight: 380)
                         .background(Theme.panel)
-                    Group {
+                    // Contêiner fixo: o VSplitView desloca o editor quando a segunda metade troca de tipo.
+                    VStack(spacing: 0) {
                         if app.toolchainState.isMissing {
                             ToolchainMissing()
                         } else {
                             TestPanel(session: session) { revealLine = LineReveal(line: $0) }
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .frame(minHeight: 220, idealHeight: 320)
                 }
             }

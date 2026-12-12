@@ -304,6 +304,6 @@ struct ToolchainMissing: View {
         if let outdated {
             return "Os exemplos e os exercícios declaram go \(Toolchain.languageVersion) no go.mod, e o Go \(outdated.shortVersion) recusa o módulo. Atualize pelo Homebrew, ou baixe o instalador oficial em go.dev/dl, que põe o Go em /usr/local/go."
         }
-        return "Os exemplos e os exercícios usam o go da sua máquina. Com o Homebrew, no Terminal (ou baixe o instalador oficial em go.dev/dl, que põe o Go em /usr/local/go):"
+        return "Os exemplos e os exercícios usam o go da sua máquina. Instale com o Homebrew, no Terminal, ou com o instalador oficial de go.dev/dl, que põe o Go em /usr/local/go."
     }
 }

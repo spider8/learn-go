@@ -255,7 +255,7 @@ struct EmptyState: View {
                 .padding(.bottom, 6)
                 .accessibilityHidden(true)
             Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .font(.callout)
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)

@@ -343,3 +343,18 @@ extension Examples {
         #expect(example.source.hasPrefix("package main; import (\"fmt\"); func main() { var vagas int = 3\n"))
     }
 }
+
+extension Examples {
+    @Test func editableProgramIsFormatted() {
+        let example = CodeExample(info: "go", body: "type Ponto struct{ X int }\np := Ponto{2}\nfmt.Println(p)")
+        #expect(example.editable == "package main\n\nimport \"fmt\"\n\ntype Ponto struct{ X int }\n\nfunc main() {\n\tp := Ponto{2}\n\tfmt.Println(p)\n}\n")
+    }
+
+    @Test func errorsPointAtTheShownCode() async throws {
+        guard let toolchain else { return }
+        let example = CodeExample(info: "go,compile_fail", body: "total := 10")
+        let outcome = example.localize(await GoRunner(toolchain: toolchain).run(example.source))
+        let error = try #require(outcome.errors.first)
+        #expect(error.rendered == "1 │ total := 10\n  │ ^")
+    }
+}

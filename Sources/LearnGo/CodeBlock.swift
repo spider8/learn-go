@@ -72,7 +72,7 @@ struct CodeBlock: View {
             if outcome != nil {
                 Button("Limpar") { outcome = nil }.buttonStyle(.link).font(.callout)
             }
-            Button { app.playground.open(example.source) } label: {
+            Button { app.playground.open(example.editable) } label: {
                 Label("Abrir no Rascunho", systemImage: "square.and.pencil")
             }
             .labelStyle(.iconOnly)
@@ -97,7 +97,7 @@ struct CodeBlock: View {
         let source = example.source
         Task {
             let result = await runner.run(source)
-            outcome = result
+            outcome = example.localize(result)
             running = false
         }
     }

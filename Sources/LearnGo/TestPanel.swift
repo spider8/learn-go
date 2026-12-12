@@ -34,7 +34,7 @@ struct TestPanel: View {
             } else if let errors = session.compileErrors {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(intro(errors))
+                        Text(LocalizedStringKey(intro(errors)))
                             .font(.callout)
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -280,7 +280,7 @@ private struct TestDetail: View {
         if let message = run.message, !message.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    LabelText(run.panicked ? "pânico" : "t.Errorf", color: Theme.fail)
+                    LabelText(run.panicked ? "pânico" : "o teste reclamou", color: Theme.fail)
                     if let location = run.location {
                         Text("\(location.file):\(location.line)")
                             .font(.callout.monospaced())
