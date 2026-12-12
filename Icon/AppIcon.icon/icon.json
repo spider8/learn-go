@@ -1,8 +1,8 @@
 {
   "fill": {
     "linear-gradient": [
-      "display-p3:0.86000,0.42000,0.22000,1.00000",
-      "display-p3:0.42000,0.12000,0.05000,1.00000"
+      "display-p3:0.20000,0.74000,0.88000,1.00000",
+      "display-p3:0.02000,0.36000,0.52000,1.00000"
     ],
     "orientation": {
       "start": {
@@ -19,8 +19,8 @@
     {
       "layers": [
         {
-          "image-name": "ponteiro.svg",
-          "name": "ponteiro",
+          "image-name": "mensagem.svg",
+          "name": "mensagem",
           "glass": true
         }
       ],
@@ -36,8 +36,8 @@
     {
       "layers": [
         {
-          "image-name": "pilha.svg",
-          "name": "pilha",
+          "image-name": "goroutines.svg",
+          "name": "goroutines",
           "glass": true
         }
       ],
@@ -53,8 +53,8 @@
     {
       "layers": [
         {
-          "image-name": "heap.svg",
-          "name": "heap",
+          "image-name": "canal.svg",
+          "name": "canal",
           "glass": true
         }
       ],
