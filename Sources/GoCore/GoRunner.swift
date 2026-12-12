@@ -108,8 +108,11 @@ public actor GoRunner {
         let compile: ProcessResult
         do {
             var arguments = ["test", "-c", "-o", binary.path]
-            if exercise.race { arguments.append("-race") }
-            compile = try await go(arguments + ["."], in: dir, race: exercise.race)
+            // Sem clang, os testes rodam sem o detector: os de corrida são escritos para falhar
+            // quase sempre mesmo assim, com milhares de goroutines disputando o mesmo dado.
+            let race = exercise.race && Toolchain.raceAvailable
+            if race { arguments.append("-race") }
+            compile = try await go(arguments + ["."], in: dir, race: race)
         } catch {
             return .failed("Não deu para abrir o go em \(toolchain.go.path): \(error.localizedDescription)")
         }

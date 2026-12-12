@@ -119,11 +119,12 @@ public struct CodeExample: Sendable, Hashable {
         if plain.contains(where: { $0.range(of: #"^func\s+main\s*\("#, options: .regularExpression) != nil }) {
             return (header + code + "\n", header, editableHeader + code + "\n")
         }
-        // Marca as linhas que pertencem a uma declaração de função ou de tipo.
+        // Marca as linhas que pertencem a uma declaração de função, de tipo ou de constante. As
+        // constantes saem do main junto com as funções, que podem usá-las (um enum com `String`).
         var declaration = [Bool](repeating: false, count: lines.count)
         var depth = 0
         for (i, line) in plain.enumerated() {
-            let opens = depth > 0 || line.range(of: #"^(func|type)\s"#, options: .regularExpression) != nil
+            let opens = depth > 0 || line.range(of: #"^(func|type|const)\s"#, options: .regularExpression) != nil
             guard opens else { continue }
             declaration[i] = true
             for c in line {

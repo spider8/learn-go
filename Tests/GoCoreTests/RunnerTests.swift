@@ -338,6 +338,12 @@ extension Examples {
         #expect(example.source == "package main; import (\"fmt\"); func main() { \np := Ponto{2}\n\n\n\nfmt.Println(p.Dobro())\n}\ntype Ponto struct{ X int }\nfunc (p Ponto) Dobro() int {\n\treturn p.X * 2\n}\n")
     }
 
+    @Test func constantsLeaveMainWithTheFunctionsThatUseThem() {
+        let example = CodeExample(info: "go", body: "type Cor int\n\nconst (\n\tVerde Cor = iota\n\tAzul\n)\n\nfunc (c Cor) String() string {\n\tif c == Verde {\n\t\treturn \"verde\"\n\t}\n\treturn \"azul\"\n}\n\nfmt.Println(Azul)")
+        #expect(example.source.hasPrefix("package main; import (\"fmt\"); func main() { "))
+        #expect(example.source.contains("}\ntype Cor int\nconst (\n\tVerde Cor = iota\n\tAzul\n)\nfunc (c Cor)"))
+    }
+
     @Test func varStatementsStayInMain() {
         let example = CodeExample(info: "go", body: "var vagas int = 3\nvagas = 4\nfmt.Println(vagas)")
         #expect(example.source.hasPrefix("package main; import (\"fmt\"); func main() { var vagas int = 3\n"))
