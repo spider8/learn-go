@@ -18,7 +18,8 @@ public struct TestResult: Sendable, Hashable {
     public let outcome: Outcome
     /// O que o teste disse ao falhar (`t.Errorf`), ou a mensagem do pânico.
     public let message: String?
-    /// Num `confira(t, …, obtido, esperado)`, os dois lados, como o Go os escreve com `%#v`.
+    /// Num `confira(t, …, obtido, esperado)` (`check(t, …, got, want)` no inglês), os dois lados,
+    /// como o Go os escreve com `%#v`.
     public let obtained: String?
     public let expected: String?
     /// A linha do arquivo do aluno onde o pânico aconteceu, ou a linha do teste que reclamou.
@@ -74,12 +75,16 @@ public actor GoRunner {
     static let compileTimeLimit: Duration = .seconds(90)
     /// O nome do módulo de tudo o que o app compila.
     static let module = "exercicio"
-    /// O arquivo com a função `confira`, que os testes usam para comparar.
-    public static let helperFile = "apoio_test.go"
+    /// O idioma das mensagens do próprio app e da função de comparação dos testes; as do Go são
+    /// as dele.
+    public let language: AppLanguage
 
-    public init(toolchain: Toolchain) {
+    public init(toolchain: Toolchain, language: AppLanguage = .en) {
         self.toolchain = toolchain
+        self.language = language
     }
+
+    private func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
     // MARK: Exercícios
 
@@ -90,7 +95,7 @@ public actor GoRunner {
         let violations = exercise.violations(in: code)
         if !violations.isEmpty { return .rejected(violations) }
         let dir: URL
-        do { dir = try makeWorkDirectory() } catch { return .failed("Não deu para criar a pasta temporária: \(error.localizedDescription)") }
+        do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let binary = dir.appendingPathComponent("testes.bin")
@@ -100,9 +105,9 @@ public actor GoRunner {
             for (name, text) in sources {
                 try text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
             }
-            try Self.helper.write(to: dir.appendingPathComponent(Self.helperFile), atomically: true, encoding: .utf8)
+            try Self.helper(language).write(to: dir.appendingPathComponent(Self.helperFile(language)), atomically: true, encoding: .utf8)
         } catch {
-            return .failed("Não deu para gravar o código: \(error.localizedDescription)")
+            return .failed(t("Could not save the code: ", "Não deu para gravar o código: ") + error.localizedDescription)
         }
 
         let compile: ProcessResult
@@ -114,18 +119,22 @@ public actor GoRunner {
             if race { arguments.append("-race") }
             compile = try await go(arguments + ["."], in: dir, race: race)
         } catch {
-            return .failed("Não deu para abrir o go em \(toolchain.go.path): \(error.localizedDescription)")
+            return .failed(t("Could not open go at \(toolchain.go.path): ", "Não deu para abrir o go em \(toolchain.go.path): ") + error.localizedDescription)
         }
-        if compile.timedOut { return .failed("O go passou de \(Self.compileTimeLimit.seconds) s compilando e foi interrompido.") }
+        if compile.timedOut {
+            let limit = Self.compileTimeLimit.seconds
+            return .failed(t("go took longer than \(limit) s to compile and was stopped.", "O go passou de \(limit) s compilando e foi interrompido."))
+        }
         guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
             let diagnostics = Diagnostic.parse(compile.stderr + "\n" + compile.stdout, sources: sources)
-            return diagnostics.isEmpty ? .failed("O go falhou sem dizer por quê.") : .compileFailed(diagnostics)
+            return diagnostics.isEmpty ? .failed(t("go failed without saying why.", "O go falhou sem dizer por quê.")) : .compileFailed(diagnostics)
         }
 
         let file = exercise.fileName
+        let language = language
         let results = await withTaskGroup(of: TestResult.self) { group in
             for (i, test) in exercise.testCases.enumerated() {
-                group.addTask { await Self.runTest(binary, index: i, test: test, studentFile: file, in: dir) }
+                group.addTask { await Self.runTest(binary, index: i, test: test, studentFile: file, in: dir, language: language) }
             }
             var all: [TestResult] = []
             for await result in group { all.append(result) }
@@ -134,15 +143,17 @@ public actor GoRunner {
         return .ran(results)
     }
 
-    static func runTest(_ binary: URL, index: Int, test: TestCase, studentFile: String, in dir: URL) async -> TestResult {
+    static func runTest(_ binary: URL, index: Int, test: TestCase, studentFile: String, in dir: URL,
+                        language: AppLanguage) async -> TestResult {
         let result = try? await ProcessRunner.run(binary, arguments: ["-test.v", "-test.run", "^\(test.function)$"],
                                                   in: dir, environment: ["GOTRACEBACK": "single"], timeout: testTimeLimit,
                                                   outputLimit: 64 * 1024)
         guard let result else {
-            return TestResult(index: index, test: test, outcome: .failed, message: "O teste não abriu.", obtained: nil,
+            return TestResult(index: index, test: test, outcome: .failed, message: language.t("The test did not start.", "O teste não abriu."), obtained: nil,
                               expected: nil, location: nil, panicked: false, output: "")
         }
-        let report = TestOutput.read(stdout: result.stdout, stderr: result.stderr, test: test.function, studentFile: studentFile)
+        let report = TestOutput.read(stdout: result.stdout, stderr: result.stderr, test: test.function, studentFile: studentFile,
+                                     language: language)
         if result.timedOut {
             return TestResult(index: index, test: test, outcome: .timedOut, message: nil, obtained: nil, expected: nil,
                               location: nil, panicked: false, output: report.output)
@@ -154,8 +165,9 @@ public actor GoRunner {
         var message = report.message
         if message == nil {
             message = report.failed
-                ? "O teste falhou sem dizer por quê."
-                : "O programa terminou no meio do teste (código \(result.status)). Um os.Exit no seu código encerra os testes também."
+                ? language.t("The test failed without saying why.", "O teste falhou sem dizer por quê.")
+                : language.t("The program ended in the middle of the test (code \(result.status)). An os.Exit in your code ends the tests too.",
+                             "O programa terminou no meio do teste (código \(result.status)). Um os.Exit no seu código encerra os testes também.")
         }
         return TestResult(index: index, test: test, outcome: .failed, message: message, obtained: report.obtained,
                           expected: report.expected, location: report.location, panicked: report.panicked,
@@ -171,7 +183,7 @@ public actor GoRunner {
         let clock = ContinuousClock()
         let start = clock.now
         guard let dir = try? makeWorkDirectory() else {
-            return RunOutcome(diagnostics: [Self.appError("Não deu para criar a pasta temporária.")], process: nil,
+            return RunOutcome(diagnostics: [Self.appError(t("Could not create the temporary folder.", "Não deu para criar a pasta temporária."))], process: nil,
                               compileTime: .zero, panic: nil)
         }
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -185,7 +197,9 @@ public actor GoRunner {
             guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
                 var diagnostics = Diagnostic.parse(compile.stderr + "\n" + compile.stdout, sources: sources)
                 if diagnostics.isEmpty {
-                    diagnostics = [Self.appError(compile.timedOut ? "O go passou do prazo compilando." : "O go falhou sem dizer por quê.")]
+                    diagnostics = [Self.appError(compile.timedOut
+                        ? t("go ran out of time compiling.", "O go passou do prazo compilando.")
+                        : t("go failed without saying why.", "O go falhou sem dizer por quê."))]
                 }
                 return RunOutcome(diagnostics: diagnostics, process: nil, compileTime: compileTime, panic: nil)
             }
@@ -196,38 +210,48 @@ public actor GoRunner {
             return RunOutcome(diagnostics: warnings.filter { $0.file != nil }, process: process, compileTime: compileTime,
                               panic: TestOutput.panic(in: process.stderr, file: fileName))
         } catch {
-            return RunOutcome(diagnostics: [Self.appError("Não deu para rodar o go: \(error.localizedDescription)")],
+            return RunOutcome(diagnostics: [Self.appError(t("Could not run go: ", "Não deu para rodar o go: ") + error.localizedDescription)],
                               process: nil, compileTime: clock.now - start, panic: nil)
         }
     }
 
     // MARK: Apoio
 
-    /// `confira(t, "Dobro(2)", Dobro(2), 4)`: compara com `reflect.DeepEqual` e, se diferem,
-    /// escreve as linhas `obtido:` e `esperado:` que o app lê. Os `%#v` mostram as aspas de um
-    /// texto e o tipo de um slice; o prefixo `main.` dos tipos do aluno sai.
-    static let helper = """
-    package main
+    /// `confira(t, "Dobro(2)", Dobro(2), 4)`, ou `check(t, "Double(2)", Double(2), 4)` no inglês:
+    /// compara com `reflect.DeepEqual` e, se diferem, escreve as linhas `obtido:` e `esperado:`
+    /// (`got:` e `want:`) que o app lê. Os `%#v` mostram as aspas de um texto e o tipo de um
+    /// slice; o prefixo `main.` dos tipos do aluno sai.
+    static func helper(_ language: AppLanguage) -> String {
+        let (check, what, got, want, show) = language == .en
+            ? ("check", "what", "got", "want", "show")
+            : ("confira", "oQue", "obtido", "esperado", "mostra")
+        return """
+        package main
 
-    import (
-    \t"fmt"
-    \t"reflect"
-    \t"strings"
-    \t"testing"
-    )
+        import (
+        \t"fmt"
+        \t"reflect"
+        \t"strings"
+        \t"testing"
+        )
 
-    func confira[T any](t *testing.T, oQue string, obtido, esperado T) {
-    \tt.Helper()
-    \tif !reflect.DeepEqual(obtido, esperado) {
-    \t\tt.Errorf("%s\\nobtido: %s\\nesperado: %s", oQue, mostra(obtido), mostra(esperado))
-    \t}
+        func \(check)[T any](t *testing.T, \(what) string, \(got), \(want) T) {
+        \tt.Helper()
+        \tif !reflect.DeepEqual(\(got), \(want)) {
+        \t\tt.Errorf("%s\\n\(got): %s\\n\(want): %s", \(what), \(show)(\(got)), \(show)(\(want)))
+        \t}
+        }
+
+        func \(show)(v any) string {
+        \treturn strings.ReplaceAll(fmt.Sprintf("%#v", v), "main.", "")
+        }
+
+        """
     }
 
-    func mostra(v any) string {
-    \treturn strings.ReplaceAll(fmt.Sprintf("%#v", v), "main.", "")
+    static func helperFile(_ language: AppLanguage) -> String {
+        language.t("helper_test.go", "apoio_test.go")
     }
-
-    """
 
     private func writeModule(in dir: URL) throws {
         try "module \(Self.module)\n\ngo \(Toolchain.languageVersion)\n"
@@ -276,7 +300,7 @@ enum TestOutput {
         var output = ""
     }
 
-    static func read(stdout: String, stderr: String, test: String, studentFile: String) -> Report {
+    static func read(stdout: String, stderr: String, test: String, studentFile: String, language: AppLanguage) -> Report {
         var report = Report()
         var printed: [String] = []
         var entries: [(file: String, line: Int, lines: [String])] = []
@@ -304,7 +328,8 @@ enum TestOutput {
         if all.contains("WARNING: DATA RACE") {
             report.failed = true
             report.panicked = true
-            report.message = "Corrida de dados: duas goroutines mexeram na mesma variável ao mesmo tempo, e pelo menos uma escrevia."
+            report.message = language.t("Data race: two goroutines touched the same variable at the same time, and at least one was writing.",
+                                        "Corrida de dados: duas goroutines mexeram na mesma variável ao mesmo tempo, e pelo menos uma escrevia.")
             report.location = frames(in: all, file: studentFile).first
             return report
         }
@@ -320,11 +345,12 @@ enum TestOutput {
         for entry in entries {
             var rest: [String] = []
             for line in entry.lines {
-                if line.hasPrefix("obtido: "), report.obtained == nil {
-                    report.obtained = String(line.dropFirst("obtido: ".count))
-                } else if line.hasPrefix("esperado: "), report.expected == nil {
-                    report.expected = String(line.dropFirst("esperado: ".count))
-                } else if !line.hasPrefix("obtido: "), !line.hasPrefix("esperado: ") {
+                let (got, want) = language == .en ? ("got: ", "want: ") : ("obtido: ", "esperado: ")
+                if line.hasPrefix(got) {
+                    if report.obtained == nil { report.obtained = String(line.dropFirst(got.count)) }
+                } else if line.hasPrefix(want) {
+                    if report.expected == nil { report.expected = String(line.dropFirst(want.count)) }
+                } else {
                     rest.append(line)
                 }
             }

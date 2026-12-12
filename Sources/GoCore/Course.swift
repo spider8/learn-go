@@ -19,6 +19,11 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     /// O nome da pasta, que também nomeia o arquivo do aluno: `dobro` → `dobro.go`.
     public let id: String
     public let chapter: String
+    /// O nome do arquivo do aluno sem `.go`, quando não é o `id`: no inglês, `divide` para
+    /// `dividir`. É o nome que o compilador mostra em cada erro.
+    public let file: String?
+    /// O idioma do curso de onde o exercício veio: escolhe a função de comparação dos testes.
+    public let language: AppLanguage
     public let title: String
     public let concept: String
     public let kind: Kind
@@ -49,12 +54,12 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         /// reescreve sem ele, e os testes continuam passando.
         case refactor
 
-        public var label: String {
+        public func label(_ language: AppLanguage) -> String {
             switch self {
-            case .fix: "Faça compilar"
-            case .write: "Implemente"
-            case .predict: "Preveja"
-            case .refactor: "Refatore"
+            case .fix: language.t("Make it compile", "Faça compilar")
+            case .write: language.t("Implement", "Implemente")
+            case .predict: language.t("Predict", "Preveja")
+            case .refactor: language.t("Refactor", "Refatore")
             }
         }
     }
@@ -134,8 +139,8 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         return false
     }
 
-    public var fileName: String { id + ".go" }
-    public var testFileName: String { id + "_test.go" }
+    public var fileName: String { (file ?? id) + ".go" }
+    public var testFileName: String { (file ?? id) + "_test.go" }
 }
 
 /// Um `func TestX(t *testing.T)` do arquivo de testes, com o nome legível tirado do comentário
@@ -168,6 +173,7 @@ public struct TestCase: Hashable, Sendable {
 }
 
 public struct Course: Sendable {
+    public let language: AppLanguage
     public let chapters: [Chapter]
 
     public var exercises: [Exercise] { chapters.flatMap(\.exercises) }
@@ -187,25 +193,27 @@ public struct Course: Sendable {
         return all[i - 1]
     }
 
-    /// Lê `chapters/index.json`, um `<id>.md` por capítulo, e a pasta `exercises/<id>` de cada
-    /// exercício que o índice cita.
-    public static func load(from resources: URL) throws -> Course {
-        let chapters = resources.appendingPathComponent("chapters")
+    /// Lê `<idioma>/chapters/index.json`, um `<id>.md` por capítulo, e a pasta
+    /// `<idioma>/exercises/<id>` de cada exercício que o índice cita. Os ids são os mesmos nos
+    /// dois idiomas: o progresso e as rotas usam eles.
+    public static func load(from resources: URL, language: AppLanguage) throws -> Course {
+        let base = resources.appendingPathComponent(language.rawValue)
+        let chapters = base.appendingPathComponent("chapters")
         let index = try JSONDecoder().decode([ChapterEntry].self, from: Data(contentsOf: chapters.appendingPathComponent("index.json")))
-        let exercises = resources.appendingPathComponent("exercises")
-        return Course(chapters: try index.enumerated().map { i, entry in
+        let exercises = base.appendingPathComponent("exercises")
+        return Course(language: language, chapters: try index.enumerated().map { i, entry in
             Chapter(
                 id: entry.id,
                 number: i + 1,
                 title: entry.title,
                 summary: entry.summary,
                 text: try String(contentsOf: chapters.appendingPathComponent(entry.id + ".md"), encoding: .utf8),
-                exercises: try entry.exercises.map { try loadExercise($0, chapter: entry.id, from: exercises) }
+                exercises: try entry.exercises.map { try loadExercise($0, chapter: entry.id, language: language, from: exercises) }
             )
         })
     }
 
-    static func loadExercise(_ id: String, chapter: String, from folder: URL) throws -> Exercise {
+    static func loadExercise(_ id: String, chapter: String, language: AppLanguage, from folder: URL) throws -> Exercise {
         let dir = folder.appendingPathComponent(id)
         func read(_ name: String) throws -> String {
             try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
@@ -222,6 +230,8 @@ public struct Course: Sendable {
         return Exercise(
             id: id,
             chapter: chapter,
+            file: meta.file,
+            language: language,
             title: meta.title,
             concept: meta.concept,
             kind: meta.kind,
@@ -252,6 +262,7 @@ public struct Course: Sendable {
 
     private struct ExerciseMeta: Decodable {
         let title: String
+        let file: String?
         let concept: String
         let kind: Exercise.Kind
         let summary: String
@@ -262,17 +273,17 @@ public struct Course: Sendable {
     }
 
     /// `Contents/Resources` no app montado; a pasta `Resources` do pacote nos testes e no
-    /// `swift run`.
+    /// `swift run`. Dentro dela, uma pasta por idioma.
     public static var resourceDirectory: URL {
         let bundled = Bundle.main.resourceURL
-        if let bundled, FileManager.default.fileExists(atPath: bundled.appendingPathComponent("chapters").path) {
+        if let bundled, FileManager.default.fileExists(atPath: bundled.appendingPathComponent("pt/chapters").path) {
             return bundled
         }
         var dir = URL(fileURLWithPath: #filePath)
         while dir.path != "/" {
             dir.deleteLastPathComponent()
             let candidate = dir.appendingPathComponent("Resources")
-            if FileManager.default.fileExists(atPath: candidate.appendingPathComponent("chapters").path) { return candidate }
+            if FileManager.default.fileExists(atPath: candidate.appendingPathComponent("pt/chapters").path) { return candidate }
         }
         return bundled ?? URL(fileURLWithPath: "Resources")
     }

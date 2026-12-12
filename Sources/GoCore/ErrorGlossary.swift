@@ -1,8 +1,8 @@
 import Foundation
 
 /// As mensagens do compilador, do `go vet` e do runtime que mais aparecem para quem começa,
-/// explicadas em português. O Go não numera os erros como o rustc: a explicação é escolhida
-/// pelo texto da mensagem.
+/// explicadas em inglês e em português. O Go não numera os erros como o rustc: a explicação é
+/// escolhida pelo texto da mensagem.
 public enum ErrorGlossary {
     public struct Entry: Sendable, Hashable, Identifiable {
         /// Um nome curto e estável, usado nos testes.
@@ -14,14 +14,17 @@ public enum ErrorGlossary {
         let patterns: [String]
     }
 
-    /// A primeira explicação cujo trecho aparece na mensagem.
-    public static func match(_ message: String) -> Entry? {
-        entries.first { entry in entry.patterns.contains { message.contains($0) } }
+    /// A primeira explicação cujo trecho aparece na mensagem. Os trechos são os mesmos nos dois
+    /// idiomas: a mensagem do Go é sempre em inglês.
+    public static func match(_ message: String, in language: AppLanguage) -> Entry? {
+        entries.first { entry in entry.patterns.contains { message.contains($0) } }.map { $0.localized(language) }
     }
 
-    public static func entry(id: String) -> Entry? { entries.first { $0.id == id } }
+    public static func entry(id: String, in language: AppLanguage) -> Entry? {
+        entries.first { $0.id == id }.map { $0.localized(language) }
+    }
 
-    public static var all: [Entry] { entries }
+    public static func all(in language: AppLanguage) -> [Entry] { entries.map { $0.localized(language) } }
 
     /// Em ordem: as mensagens mais específicas antes das mais gerais.
     static let entries: [Entry] = [
@@ -134,4 +137,86 @@ public enum ErrorGlossary {
               text: "`v.(T)` entra em pânico quando a interface guarda outro tipo. Use a forma com dois valores, `t, ok := v.(T)`, ou um `switch v.(type)`.",
               patterns: ["interface conversion"]),
     ]
+
+    /// O título e o texto em inglês de cada entrada, pelo `id`. Os trechos e a ordem ficam só em
+    /// `entries`.
+    static let english: [String: (title: String, text: String)] = [
+        "nao-usada": ("Variable declared and never used",
+                      "In Go, a local variable that nobody reads is a compile error, not a warning. Use the variable, delete the declaration, or rename it to `_` if a return value has to be received and thrown away."),
+        "import-nao-usado": ("Package imported and never used",
+                             "Every `import` has to be used in the file. Delete the line, or use the package. Editors with `goimports` do this on their own when you save."),
+        "sem-retorno": ("Missing return",
+                        "The function declares a result type, but some path reaches the end of the body without a `return`. The compiler won't guess a value: add a `return` at the end, or in an `else` that covers the missing case."),
+        "sem-variavel-nova": (":= with no new variable",
+                              "`:=` declares at least one new variable. If every name on the left already exists in this scope, use `=` to assign."),
+        "quantidade-valores": ("The number of values doesn't match",
+                               "Both sides of `=` or `:=` need the same number of things. A function that returns two values needs two variables: `n, err := strconv.Atoi(s)`. Use `_` to throw one away."),
+        "argumentos": ("Wrong number of arguments",
+                       "The call passes more or fewer arguments than the function declares. Go has no optional arguments or default values: the `have` and `want` lines show what was passed and what the signature asks for."),
+        "valores-de-retorno": ("Wrong number of values in return",
+                               "The `return` gives back a different number of values than the signature declares. A function returning `(int, error)` always returns both: `return 0, err` or `return n, nil`."),
+        "condicao-nao-booleana": ("A condition that isn't a bool",
+                                  "`if` and `for` only take a `bool`. A number, a string or a pointer doesn't turn into true or false on its own: compare explicitly, as in `if n != 0` or `if p != nil`."),
+        "transborda": ("The constant doesn't fit in the type",
+                       "The value is past the largest (or smallest) number the type holds: `byte` goes from 0 to 255, `int8` from -128 to 127. Pick a bigger type, or check the arithmetic."),
+        "restricao-operador": ("An operator the constraint doesn't guarantee",
+                               "Inside a generic function, only the operations that **every** type in the constraint supports are allowed. With `any`, neither `>` nor `+` is guaranteed. Use a constraint that includes them: `cmp.Ordered` to compare, or an interface such as `~int | ~float64` to add."),
+        "sem-inferencia": ("The generic type couldn't be inferred",
+                           "Go infers type parameters from the arguments. When no argument uses the parameter, there's nothing to infer from: write the type in the call, as in `Zero[int]()`."),
+        "tipos-misturados": ("Different types in the same expression",
+                             "Go doesn't convert numbers on its own: `int` with `float64`, or `int` with `int64`, can't be added or compared. Convert one side on purpose, as in `float64(n)` or `int64(x)`."),
+        "falta-til": ("A defined type left out of the constraint",
+                      "In a constraint, `float64` accepts only `float64` itself. A type defined from it, such as `type Money float64`, is left out. With `~float64`, the constraint accepts every type whose underlying type is `float64`."),
+        "nao-implementa": ("The type doesn't satisfy the interface",
+                           "A method of the interface is missing, or it has a different signature. A common case: the method was written with a pointer receiver (`func (a *Account) …`), so only `*Account` satisfies the interface, not `Account`. Pass `&value`, or change the receiver."),
+        "tipos-incompativeis": ("Mismatched types",
+                                "The value has one type and the place expects another. Go only converts when you ask: `string(r)` for a rune, `strconv.Itoa(n)` to write a number, `float64(n)` between numbers. A defined type (`type Celsius float64`) also needs an explicit conversion."),
+        "sem-campo-ou-metodo": ("No such field or method",
+                                "The type has no field or method with that name: a typo, a different case (`name` and `Name` are different names), or a method defined on the pointer and called on a value whose address can't be taken."),
+        "nao-exportado": ("A name the package doesn't export",
+                          "From outside a package, you can only use what starts with an uppercase letter: `strings.ToUpper` is there for you, `strings.toUpper` isn't. The same goes for the fields of a struct from another package. Use the exported name, or the method the package offers for that data."),
+        "indefinido": ("Undefined name",
+                       "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed, or a name from another package written in lowercase. Only what starts with an uppercase letter leaves the package."),
+        "nao-atribuivel": ("This can't be assigned to",
+                           "The left side of `=` has to be something that holds a value: a variable, a field, an element of a slice or a map. Constants don't change, and a `string` can't be changed by index: build a new one, or convert it to `[]byte` or `[]rune`."),
+        "chave-invalida": ("A type that can't be a map key",
+                           "A map key has to be comparable with `==`. Slices, maps and functions aren't. For a compound key, use a fixed-size array (`[2]int`) or a struct."),
+        "valor-ignorado": ("An expression computed and thrown away",
+                           "Arithmetic or a comparison alone on a line does nothing, and Go refuses it. Store the result in a variable, or use it in an `if` or a `return`."),
+        "indice-fixo": ("Index out of the array",
+                        "The index is a constant, and the compiler already knows it's past the array's length. Indexes go from `0` to `len(a)-1`."),
+        "sintaxe": ("Syntax error",
+                    "The compiler couldn't even read the code. The most common causes: the `{` of a `func`, `if` or `for` on the next line (Go inserts a `;` at the end of the line and splits it from the statement), a missing comma at the end of a line in a list that goes on, and parentheses or braces that don't close."),
+        "vet-formato": ("Formatting verb doesn't match the value",
+                        "`go vet` checks each `%` in a `Printf` against its argument: `%d` is for integers, `%s` for strings, `%v` for anything. It also complains about more or fewer arguments than verbs."),
+        "vet-println": ("A formatting verb in a Println",
+                        "`Println` doesn't understand `%d` or `%s`: it prints the text as it is. To format, use `fmt.Printf` (and end with `\\n`) or `fmt.Sprintf`."),
+        "vet-trava-copiada": ("Mutex copied",
+                              "A `sync.Mutex` must not be copied after use: each copy has its own lock, and the protection is gone. Pass the struct by pointer (`*Counter`) and use pointer receivers on its methods."),
+        "vet-inalcancavel": ("Code that never runs",
+                             "There are lines after a `return` or a `panic` in the same block. They never run: delete them, or rethink the logic."),
+        "panico-nil": ("Nil pointer",
+                       "The code followed a pointer (or called a method through an interface) that is `nil`. Check with `if p == nil` before using it, or make sure the value is created first, with `&Type{}` or `new(Type)`."),
+        "panico-mapa-nil": ("Write to a nil map",
+                            "A map declared with `var m map[K]V` is `nil`: you can read from it (you get the zero value), but writing panics. Create the map with `make(map[K]V)` or `map[K]V{}`."),
+        "panico-indice": ("Index out of the slice",
+                          "The index went past the end (or was negative). Valid indexes go from `0` to `len(s)-1`, and a range `s[a:b]` needs `b <= cap(s)`. Check the length first, or loop with `range`."),
+        "panico-divisao": ("Integer division by zero",
+                           "Dividing an integer by zero panics (with `float64`, the result would be `+Inf`). Check the divisor first and return an error."),
+        "panico-deadlock": ("All goroutines are stuck",
+                            "Every goroutine is waiting and none can go on: a send on an unbuffered channel that nobody receives, a `range` over a channel that is never closed, or a `wg.Wait()` with a missing `Done`. The runtime notices and ends the program."),
+        "panico-canal-fechado": ("Closed channel",
+                                 "Sending on a closed channel, or closing a channel twice, panics. The sender is the one who closes, and closes once, when there's nothing left to send."),
+        "panico-mapa-concorrente": ("A map used by several goroutines",
+                                    "A map can't take writes from two goroutines at the same time, and the runtime brings the program down when it notices. Protect the map with a `sync.Mutex`, or let a single goroutine own it."),
+        "panico-conversao": ("Wrong type assertion",
+                             "`v.(T)` panics when the interface holds another type. Use the two-value form, `t, ok := v.(T)`, or a `switch v.(type)`."),
+    ]
+}
+
+extension ErrorGlossary.Entry {
+    func localized(_ language: AppLanguage) -> Self {
+        guard language == .en, let english = ErrorGlossary.english[id] else { return self }
+        return Self(id: id, title: english.title, text: english.text, patterns: patterns)
+    }
 }

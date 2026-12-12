@@ -4,7 +4,7 @@ import Testing
 
 /// Um exercício feito aqui, para os testes do corretor não dependerem do conteúdo do curso.
 func sample(tests: String, race: Bool = false) -> Exercise {
-    Exercise(id: "dobro", chapter: "teste", title: "Dobro", concept: "", kind: .write, summary: "", hints: [],
+    Exercise(id: "dobro", chapter: "teste", file: nil, language: .pt, title: "Dobro", concept: "", kind: .write, summary: "", hints: [],
              starter: "", solution: "", tests: tests, testCases: TestCase.parse(tests), forbidden: [], race: race,
              prediction: nil)
 }
@@ -26,7 +26,7 @@ func TestZero(t *testing.T) {
 """
 
 @Suite(.serialized) struct Runner {
-    var runner: GoRunner? { toolchain.map(GoRunner.init) }
+    var runner: GoRunner? { toolchain.map { GoRunner(toolchain: $0, language: .pt) } }
 
     @Test(.enabled(if: toolchain != nil)) func runsAProgram() async {
         let outcome = await runner!.run("package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"olá,\", 40+2) }\n")
@@ -50,7 +50,7 @@ func TestZero(t *testing.T) {
         #expect(error.line(in: "main.go") == 4)
         #expect(error.column == 2)
         #expect(error.rendered == "4 │     x := 3\n  │     ^")
-        #expect(error.glossary?.id == "nao-usada")
+        #expect(error.glossary(in: .pt)?.id == "nao-usada")
     }
 
     @Test(.enabled(if: toolchain != nil)) func keepsContinuationLines() async throws {
@@ -64,7 +64,7 @@ func TestZero(t *testing.T) {
         let error = try #require(outcome.errors.first)
         #expect(error.message.hasPrefix("not enough arguments in call to soma"))
         #expect(error.message.contains("have (number)"))
-        #expect(error.glossary?.id == "argumentos")
+        #expect(error.glossary(in: .pt)?.id == "argumentos")
     }
 
     @Test(.enabled(if: toolchain != nil)) func vetComplaintsAreWarnings() async throws {
@@ -79,7 +79,7 @@ func TestZero(t *testing.T) {
         let warning = try #require(outcome.warnings.first)
         #expect(warning.source == .vet)
         #expect(warning.line(in: "main.go") == 5)
-        #expect(warning.glossary?.id == "vet-formato")
+        #expect(warning.glossary(in: .pt)?.id == "vet-formato")
     }
 
     @Test(.enabled(if: toolchain != nil)) func reportsPanics() async throws {
@@ -99,7 +99,7 @@ func TestZero(t *testing.T) {
         #expect(panic.message.contains("index out of range [3] with length 3"))
         #expect(!panic.fatal)
         #expect(outcome.process?.status != 0)
-        #expect(ErrorGlossary.match(panic.message)?.id == "panico-indice")
+        #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-indice")
     }
 
     @Test(.enabled(if: toolchain != nil)) func reportsDeadlocks() async throws {
@@ -114,7 +114,7 @@ func TestZero(t *testing.T) {
         let panic = try #require(outcome.panic)
         #expect(panic.fatal)
         #expect(panic.location?.line == 5)
-        #expect(ErrorGlossary.match(panic.message)?.id == "panico-deadlock")
+        #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-deadlock")
     }
 
     @Test(.enabled(if: toolchain != nil)) func stopsEndlessPrograms() async {
@@ -156,6 +156,34 @@ func TestZero(t *testing.T) {
         #expect(first.location == SourceLocation(file: "dobro_test.go", line: 7, column: nil))
         #expect(!first.panicked)
         #expect(results[1].passed)
+    }
+
+    /// No inglês, os testes chamam `check`, e o app lê as linhas `got:` e `want:`.
+    @Test(.enabled(if: toolchain != nil)) func readsEnglishComparisons() async throws {
+        let tests = """
+        package main
+
+        import "testing"
+
+        // Two becomes four
+        func TestTwo(t *testing.T) {
+        \tcheck(t, "Double(2)", Double(2), 4)
+        }
+        """
+        let exercise = Exercise(id: "dobro", chapter: "test", file: "double", language: .en, title: "Double", concept: "",
+                                kind: .write, summary: "", hints: [], starter: "", solution: "", tests: tests,
+                                testCases: TestCase.parse(tests), forbidden: [], race: false, prediction: nil)
+        let outcome = await GoRunner(toolchain: toolchain!, language: .en)
+            .test(exercise, code: "package main\n\nfunc Double(n int) int { return n * 3 }\n")
+        guard case .ran(let results) = outcome else {
+            Issue.record("não rodou: \(outcome)")
+            return
+        }
+        let first = try #require(results.first)
+        #expect(first.obtained == "6")
+        #expect(first.expected == "4")
+        #expect(first.message == "Double(2)")
+        #expect(first.location?.file == "double_test.go")
     }
 
     @Test(.enabled(if: toolchain != nil)) func readsPanicsInTests() async throws {
@@ -326,9 +354,9 @@ func TestZero(t *testing.T) {
     }
 
     @Test func glossaryPrefersSpecificMessages() {
-        #expect(ErrorGlossary.match("cannot use c (variable of type Conta) as Saldo value in argument to f: Conta does not implement Saldo (method Valor has pointer receiver)")?.id == "nao-implementa")
-        #expect(ErrorGlossary.match("cannot use 300 (untyped int constant) as byte value in variable declaration (overflows)")?.id == "transborda")
-        #expect(ErrorGlossary.match("cannot use n (variable of type int) as string value in return statement")?.id == "tipos-incompativeis")
+        #expect(ErrorGlossary.match("cannot use c (variable of type Conta) as Saldo value in argument to f: Conta does not implement Saldo (method Valor has pointer receiver)", in: .pt)?.id == "nao-implementa")
+        #expect(ErrorGlossary.match("cannot use 300 (untyped int constant) as byte value in variable declaration (overflows)", in: .pt)?.id == "transborda")
+        #expect(ErrorGlossary.match("cannot use n (variable of type int) as string value in return statement", in: .pt)?.id == "tipos-incompativeis")
     }
 }
 

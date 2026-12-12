@@ -55,9 +55,11 @@ enum ToolchainState: Equatable {
 @MainActor
 @Observable
 final class AppModel {
-    let course: Course
+    private(set) var language: AppLanguage
+    private(set) var course: Course
     let progress: ProgressStore
     let playground: Playground
+    @ObservationIgnored private let resources: URL
 
     private(set) var toolchainState = ToolchainState.searching
     /// Existe enquanto há um `go` que serve; sem ele, nada compila.
@@ -78,17 +80,23 @@ final class AppModel {
     @ObservationIgnored private let launchTest: String?
 
     init(resources: URL = Course.resourceDirectory) {
+        // `-lang en|pt` vale só para esta execução; senão a escolha gravada, senão o idioma do sistema.
+        let language = AppLanguage.resolve()
+        let course: Course
         do {
-            course = try Course.load(from: resources)
+            course = try Course.load(from: resources, language: language)
         } catch {
             fatalError("Recursos do app faltando em \(resources.path): \(error)")
         }
+        self.course = course
+        self.language = language
+        self.resources = resources
         // Com `-test`, o progresso vai para um arquivo temporário: a conferência não mexe no do aluno.
         launchTest = UserDefaults.standard.string(forKey: "test")
         progress = launchTest == nil
-            ? ProgressStore()
+            ? ProgressStore(url: ProgressStore.defaultURL(for: language))
             : ProgressStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("learn-go-\(UUID().uuidString).json"))
-        playground = Playground(progress: progress)
+        playground = Playground(progress: progress, language: language)
         // `-route playground` na linha de comando abre direto numa tela; senão, a última aberta.
         let saved = (UserDefaults.standard.string(forKey: "route") ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
@@ -111,7 +119,7 @@ final class AppModel {
         }
         if let found, found.isSupported {
             toolchainState = .found(found)
-            runner = GoRunner(toolchain: found)
+            runner = GoRunner(toolchain: found, language: language)
         } else {
             toolchainState = .missing(outdated: found)
             runner = nil
@@ -149,6 +157,27 @@ final class AppModel {
         case .welcome, .chapter:
             break
         }
+    }
+
+    func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
+
+    /// Troca o idioma na hora, sem reabrir: outro curso, outro arquivo de progresso (o código do
+    /// aluno é escrito sobre o arquivo inicial de um idioma), as mensagens do runner e o Rascunho.
+    /// A tela aberta continua a mesma, porque os ids são os mesmos nos dois idiomas.
+    func setLanguage(_ next: AppLanguage) {
+        guard next != language, let nextCourse = try? Course.load(from: resources, language: next) else { return }
+        sessions.values.forEach { $0.cancelPending() }
+        sessions.removeAll()
+        language = next
+        course = nextCourse
+        UserDefaults.standard.set(next.rawValue, forKey: AppLanguage.storageKey)
+        if launchTest == nil {
+            progress.switchFile(to: ProgressStore.defaultURL(for: next))
+            progress.lastRoute = route.key
+        }
+        runner = toolchainState.toolchain.map { GoRunner(toolchain: $0, language: next) }
+        playground.reload(language: next)
+        readingJump = nil
     }
 
     /// Volta o app ao estado de primeira abertura. As sessões abertas saem junto, senão o código

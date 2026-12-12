@@ -30,6 +30,8 @@ struct LearnGoApp: App {
             ContentView()
                 .environment(app)
                 .environment(\.textScale, textScale)
+                .environment(\.appLanguage, app.language)
+                .environment(\.locale, app.language.locale)
                 // Só a altura: a largura mínima sai das três colunas. Um mínimo declarado menor que
                 // o do conteúdo faz a janela inteira ser centralizada e cortada dos dois lados.
                 .frame(minHeight: 680)
@@ -39,34 +41,46 @@ struct LearnGoApp: App {
         .commands {
             SidebarCommands()
             CommandGroup(after: .appInfo) {
-                Button("Zerar o progresso…") { app.confirmingReset = true }
+                Button(app.t("Reset Progress…", "Zerar o progresso…")) { app.confirmingReset = true }
             }
-            ExerciseCommands()
+            ExerciseCommands(language: app.language)
+            // O menu Idioma: cada idioma escrito nele mesmo, o atual marcado, e a troca na hora.
+            CommandMenu(app.t("Language", "Idioma")) {
+                Picker(app.t("Language", "Idioma"), selection: Binding(get: { app.language }, set: { app.setLanguage($0) })) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.displayName).tag(language)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
             CommandGroup(after: .sidebar) {
-                Button(showInspector ? "Esconder o painel" : "Mostrar o painel") { showInspector.toggle() }
-                    .keyboardShortcut("0", modifiers: [.command, .option])
+                Button(showInspector ? app.t("Hide Inspector", "Esconder o painel") : app.t("Show Inspector", "Mostrar o painel")) {
+                    showInspector.toggle()
+                }
+                .keyboardShortcut("0", modifiers: [.command, .option])
                 Divider()
-                Button("Aumentar o texto") { textScale = TextScale.step(textScale, by: 1) }
+                Button(app.t("Larger Text", "Aumentar o texto")) { textScale = TextScale.step(textScale, by: 1) }
                     .keyboardShortcut("+", modifiers: .command)
                     .disabled(textScale >= TextScale.steps.last!)
-                Button("Diminuir o texto") { textScale = TextScale.step(textScale, by: -1) }
+                Button(app.t("Smaller Text", "Diminuir o texto")) { textScale = TextScale.step(textScale, by: -1) }
                     .keyboardShortcut("-", modifiers: .command)
                     .disabled(textScale <= TextScale.steps.first!)
-                Button("Tamanho original do texto") { textScale = 1 }
+                Button(app.t("Actual Text Size", "Tamanho original do texto")) { textScale = 1 }
                     .keyboardShortcut("0", modifiers: .command)
                     .disabled(textScale == 1)
             }
             CommandGroup(replacing: .help) {
-                Button("Boas-vindas") { app.route = .welcome }
-                Button("Primeiro capítulo: \(app.course.chapters.first?.title ?? "")") {
+                Button(app.t("Welcome", "Boas-vindas")) { app.route = .welcome }
+                Button(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.course.chapters.first?.title ?? "")) {
                     if let first = app.course.chapters.first { app.route = .chapter(first.id) }
                 }
-                Button("Rascunho") { app.route = .playground }
+                Button(app.t("Playground", "Rascunho")) { app.route = .playground }
                 Divider()
-                Link("Um Tour pelo Go", destination: URL(string: "https://go.dev/tour/")!)
+                Link(app.t("A Tour of Go", "Um Tour pelo Go"), destination: URL(string: "https://go.dev/tour/")!)
                 Link("Effective Go", destination: URL(string: "https://go.dev/doc/effective_go")!)
-                Link("Especificação da linguagem", destination: URL(string: "https://go.dev/ref/spec")!)
-                Link("Documentação da biblioteca padrão", destination: URL(string: "https://pkg.go.dev/std")!)
+                Link(app.t("Language Specification", "Especificação da linguagem"), destination: URL(string: "https://go.dev/ref/spec")!)
+                Link(app.t("Standard Library Documentation", "Documentação da biblioteca padrão"), destination: URL(string: "https://pkg.go.dev/std")!)
             }
         }
     }
@@ -121,10 +135,12 @@ struct ContentView: View {
         }
         // Sem `.toolbarBackgroundVisibility(.hidden)`: ele também desliga o efeito de borda da
         // rolagem, e o texto passava por baixo do caminho na barra.
-        .confirmationDialog("Zerar o progresso?", isPresented: Bindable(app).confirmingReset) {
-            Button("Zerar", role: .destructive) { app.resetProgress() }
+        .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
+            Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
         } message: {
-            Text("Apaga o código que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos e o Rascunho. Não dá para desfazer.")
+            Text(app.t(
+                "Deletes the code you wrote in the exercises, the passed tests, the hints you saw, the chapters you read and the Playground, in English. Your Portuguese progress stays. This cannot be undone.",
+                "Apaga o código que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos e o Rascunho, em português. O progresso em inglês fica. Não dá para desfazer."))
         }
     }
 
@@ -133,10 +149,10 @@ struct ContentView: View {
         case .welcome: WelcomeView()
         case .playground: PlaygroundView()
         case .chapter:
-            if let chapter = app.currentChapter { ChapterView(chapter: chapter).id(chapter.id) }
+            if let chapter = app.currentChapter { ChapterView(chapter: chapter).id(chapter.id + app.language.rawValue) }
         case .exercise:
             if let exercise = app.currentExercise {
-                ExerciseView(session: app.session(exercise)).id(exercise.id)
+                ExerciseView(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
             }
         }
     }
@@ -146,22 +162,23 @@ struct ContentView: View {
         case .welcome: WelcomeInspector()
         case .playground: PlaygroundInspector()
         case .chapter:
-            if let chapter = app.currentChapter { ChapterInspector(chapter: chapter).id(chapter.id) }
+            if let chapter = app.currentChapter { ChapterInspector(chapter: chapter).id(chapter.id + app.language.rawValue) }
         case .exercise:
             if let exercise = app.currentExercise {
-                ExerciseInspector(session: app.session(exercise)).id(exercise.id)
+                ExerciseInspector(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
             }
         }
     }
 
     private var breadcrumb: some View {
         let (section, title): (String, String) = switch app.route {
-        case .welcome: ("Learn Go", "Boas-vindas")
-        case .playground: ("Laboratório", "Rascunho")
-        case .chapter: ("Capítulo \(app.currentChapter?.number ?? 0)", app.currentChapter?.title ?? "")
+        case .welcome: ("Learn Go", app.t("Welcome", "Boas-vindas"))
+        case .playground: (app.t("Lab", "Laboratório"), app.t("Playground", "Rascunho"))
+        case .chapter: (app.t("Chapter ", "Capítulo ") + "\(app.currentChapter?.number ?? 0)", app.currentChapter?.title ?? "")
         // Só o número: com o nome do capítulo, numa janela estreita o caminho empurrava o
         // Testar para o menu de sobra da barra.
-        case .exercise: (app.currentChapter.map { "Capítulo \($0.number)" } ?? "Exercícios", app.currentExercise?.title ?? "")
+        case .exercise: (app.currentChapter.map { app.t("Chapter ", "Capítulo ") + "\($0.number)" } ?? app.t("Exercises", "Exercícios"),
+                         app.currentExercise?.title ?? "")
         }
         return HStack(spacing: 6) {
             Text(section).foregroundStyle(Theme.secondary)
@@ -175,10 +192,11 @@ struct ContentView: View {
 
     private var inspectorToggle: some View {
         Button { showInspector.toggle() } label: {
-            Label(showInspector ? "Esconder o painel" : "Mostrar o painel", systemImage: "sidebar.right")
+            Label(showInspector ? app.t("Hide Inspector", "Esconder o painel") : app.t("Show Inspector", "Mostrar o painel"),
+                  systemImage: "sidebar.right")
         }
         .labelStyle(.iconOnly)
-        .help(showInspector ? "Esconder o painel (⌥⌘0)" : "Mostrar o painel (⌥⌘0)")
+        .help(showInspector ? app.t("Hide Inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)") : app.t("Show Inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
     }
 }
 
@@ -203,22 +221,22 @@ struct Sidebar: View {
     private var list: some View {
         List(selection: Binding(get: { app.route }, set: { if let r = $0 { app.route = r } })) {
             NavigationLink(value: Route.welcome) {
-                SidebarLabel(title: "Boas-vindas", symbol: "house")
+                SidebarLabel(title: app.t("Welcome", "Boas-vindas"), symbol: "house")
             }
             NavigationLink(value: Route.playground) {
-                SidebarLabel(title: "Rascunho", symbol: "square.and.pencil")
+                SidebarLabel(title: app.t("Playground", "Rascunho"), symbol: "square.and.pencil")
             }
             ForEach(app.course.chapters) { chapter in
                 Section("\(chapter.number). \(chapter.title)") {
                     NavigationLink(value: Route.chapter(chapter.id)) {
                         Label {
                             HStack(spacing: 6) {
-                                Text("Leitura").lineLimit(1)
+                                Text(app.t("Reading", "Leitura")).lineLimit(1)
                                 Spacer(minLength: 4)
                                 if app.progress.isRead(chapter.id) {
                                     Image(systemName: "checkmark.circle.fill")
                                         .rowTint(Theme.pass)
-                                        .accessibilityLabel("lido")
+                                        .accessibilityLabel(app.t("read", "lido"))
                                 }
                             }
                         } icon: {
@@ -239,6 +257,7 @@ struct Sidebar: View {
 }
 
 private struct ExerciseRow: View {
+    @Environment(\.appLanguage) private var lang
     let exercise: Exercise
     let progress: ExerciseProgress
 
@@ -250,7 +269,7 @@ private struct ExerciseRow: View {
                 if progress.solved {
                     Image(systemName: "checkmark.circle.fill")
                         .rowTint(Theme.pass)
-                        .accessibilityLabel("resolvido")
+                        .accessibilityLabel(lang.t("solved", "resolvido"))
                 } else if progress.total > 0 {
                     Text("\(progress.passed)/\(progress.total)")
                         .font(.subheadline.monospacedDigit())
@@ -262,7 +281,7 @@ private struct ExerciseRow: View {
                 .rowTint(progress.solved ? Theme.pass : Theme.secondary)
         }
         .whiteWhenSelected()
-        .help("\(exercise.kind.label): \(exercise.concept)")
+        .help("\(exercise.kind.label(lang)): \(exercise.concept)")
     }
 }
 
@@ -320,15 +339,15 @@ private struct ProgressFooter: View {
         let solved = app.solvedCount
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text("Progresso")
+                Text(app.t("Progress", "Progresso"))
                 Spacer()
-                Text("\(solved) de \(total) exercícios").monospacedDigit()
+                Text(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios")).monospacedDigit()
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.secondary)
             ProgressView(value: Double(solved), total: Double(max(total, 1)))
-                .accessibilityLabel("Progresso")
-                .accessibilityValue("\(solved) de \(total) exercícios")
+                .accessibilityLabel(app.t("Progress", "Progresso"))
+                .accessibilityValue(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios"))
                 .tint(Theme.pass)
         }
         .padding(.horizontal, 18)
@@ -365,9 +384,10 @@ private struct ToolchainHeader: View {
 
     private var subtitle: String {
         switch app.toolchainState {
-        case .searching: "Procurando o go…"
+        case .searching: app.t("Looking for go…", "Procurando o go…")
         case .found(let toolchain): "Go \(toolchain.shortVersion)"
-        case .missing(let outdated): outdated.map { "Go \($0.shortVersion): velho demais" } ?? "Go não encontrado"
+        case .missing(let outdated): outdated.map { app.t("Go \($0.shortVersion): too old", "Go \($0.shortVersion): velho demais") }
+            ?? app.t("Go not found", "Go não encontrado")
         }
     }
 }

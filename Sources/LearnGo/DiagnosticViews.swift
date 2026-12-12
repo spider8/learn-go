@@ -1,14 +1,15 @@
 import SwiftUI
 import GoCore
 
-/// Uma mensagem do compilador ou do `go vet`: o que ele disse, a linha apontada, a explicação em
-/// português quando a mensagem é conhecida e o caminho até a linha.
+/// Uma mensagem do compilador ou do `go vet`: o que ele disse, a linha apontada, a explicação
+/// curta quando a mensagem é conhecida e o caminho até a linha.
 struct DiagnosticCard: View {
     let diagnostic: Diagnostic
     /// O arquivo do aluno: só as linhas dele levam ao editor.
     var file: String?
     var onReveal: ((Int) -> Void)?
     @Environment(\.textScale) private var scale
+    @Environment(\.appLanguage) private var lang
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -25,14 +26,14 @@ struct DiagnosticCard: View {
                     .textSelection(.enabled)
                 Spacer(minLength: 0)
             }
-            if let entry = diagnostic.glossary {
+            if let entry = diagnostic.glossary(in: lang) {
                 GlossaryNote(entry: entry).padding(.leading, 22)
             }
             if diagnostic.rendered != diagnostic.message {
                 RenderedText(text: diagnostic.rendered)
             }
             if let file, let line = diagnostic.line(in: file), let onReveal {
-                Button("Ir para a linha \(line)") { onReveal(line) }
+                Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
                     .buttonStyle(.link)
                     .font(.callout)
             }
@@ -45,9 +46,9 @@ struct DiagnosticCard: View {
     private var heading: String {
         let place = diagnostic.line.map { "\(diagnostic.file ?? ""):\($0)" }
         switch (diagnostic.level, diagnostic.source) {
-        case (.error, .compiler): return place ?? "erro"
+        case (.error, .compiler): return place ?? lang.t("error", "erro")
         case (.error, .vet): return "go vet" + (place.map { " · \($0)" } ?? "")
-        case (.warning, _): return "aviso do go vet" + (diagnostic.line.map { " · linha \($0)" } ?? "")
+        case (.warning, _): return lang.t("go vet warning", "aviso do go vet") + (diagnostic.line.map { lang.t(" · line \($0)", " · linha \($0)") } ?? "")
         }
     }
 

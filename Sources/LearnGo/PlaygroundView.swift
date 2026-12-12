@@ -8,18 +8,33 @@ final class Playground {
     @ObservationIgnored let progress: ProgressStore
     @ObservationIgnored weak var app: AppModel?
 
-    static let starter = """
-    package main
+    @ObservationIgnored private var language: AppLanguage
 
-    import "fmt"
+    static func starter(_ language: AppLanguage) -> String {
+        language == .pt ? """
+        package main
 
-    func main() {
-    \tnome := "Gopher"
-    \tidade := 16
-    \tfmt.Printf("Olá, %s! Você tem %d anos.\\n", nome, idade)
+        import "fmt"
+
+        func main() {
+        \tnome := "Gopher"
+        \tidade := 16
+        \tfmt.Printf("Olá, %s! Você tem %d anos.\\n", nome, idade)
+        }
+
+        """ : """
+        package main
+
+        import "fmt"
+
+        func main() {
+        \tname := "Gopher"
+        \tage := 16
+        \tfmt.Printf("Hello, %s! You are %d years old.\\n", name, age)
+        }
+
+        """
     }
-
-    """
 
     var code: String {
         didSet { if code != oldValue { progress.playground = code } }
@@ -30,9 +45,19 @@ final class Playground {
     private var ranCode: String?
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    init(progress: ProgressStore) {
+    init(progress: ProgressStore, language: AppLanguage) {
         self.progress = progress
-        code = progress.playground ?? Self.starter
+        self.language = language
+        code = progress.playground ?? Self.starter(language)
+    }
+
+    /// Depois da troca de idioma: o código salvo no arquivo do outro idioma, ou o inicial dele.
+    func reload(language: AppLanguage) {
+        task?.cancel()
+        self.language = language
+        code = progress.playground ?? Self.starter(language)
+        outcome = nil
+        running = false
     }
 
     func run() {
@@ -58,7 +83,7 @@ final class Playground {
 
     func reset() {
         task?.cancel()
-        code = Self.starter
+        code = Self.starter(language)
         outcome = nil
         running = false
     }
@@ -75,8 +100,84 @@ final class Playground {
     }
 
     /// Exemplos curtos para começar, no painel.
-    static let samples: [(title: String, code: String)] = [
-        ("Olá, mundo", starter),
+    static func samples(_ language: AppLanguage) -> [(title: String, code: String)] {
+        language == .pt ? portugueseSamples : englishSamples
+    }
+
+    static let englishSamples: [(title: String, code: String)] = [
+        ("Hello, world", starter(.en)),
+        ("Goroutines and a channel", """
+        package main
+
+        import "fmt"
+
+        func square(n int, out chan<- string) {
+        \tout <- fmt.Sprintf("%d² = %d", n, n*n)
+        }
+
+        func main() {
+        \tout := make(chan string)
+        \tfor n := 1; n <= 5; n++ {
+        \t\tgo square(n, out)
+        \t}
+        \t// The order changes from one run to the next: each goroutine finishes when it can.
+        \tfor range 5 {
+        \t\tfmt.Println(<-out)
+        \t}
+        }
+
+        """),
+        ("The append that shares memory", """
+        package main
+
+        import "fmt"
+
+        func main() {
+        \tbase := make([]int, 3, 10)
+        \ta := append(base, 1)
+        \tb := append(base, 2) // writes to the same position a used
+        \tfmt.Println(a, b)
+        \tfmt.Println(len(base), cap(base))
+        }
+
+        """),
+        ("Errors as values", """
+        package main
+
+        import (
+        \t"fmt"
+        \t"strconv"
+        )
+
+        func main() {
+        \tfor _, text := range []string{"42", "4x2", "-7"} {
+        \t\tn, err := strconv.Atoi(text)
+        \t\tif err != nil {
+        \t\t\tfmt.Println("didn't work:", err)
+        \t\t\tcontinue
+        \t\t}
+        \t\tfmt.Println("twice that is", n*2)
+        \t}
+        }
+
+        """),
+        ("A panic at run time", """
+        package main
+
+        import "fmt"
+
+        func main() {
+        \tscores := []int{10, 20, 30}
+        \ti := len(scores)
+        \tfmt.Println("the last one is", scores[i-1])
+        \tfmt.Println("and after it comes", scores[i])
+        }
+
+        """),
+    ]
+
+    static let portugueseSamples: [(title: String, code: String)] = [
+        ("Olá, mundo", starter(.pt)),
         ("Goroutines e um canal", """
         package main
 
@@ -174,21 +275,23 @@ struct PlaygroundView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button { playground.run() } label: {
                     HStack(spacing: 6) {
-                        Label("Executar", systemImage: "play.fill").labelStyle(.titleAndIcon)
+                        Label(app.t("Run", "Executar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
                         KeyHint(keys: "⌘↩")
                     }
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
                 .disabled(app.runner == nil)
-                .accessibilityLabel("Executar")
-                .help("Compilar e rodar main.go (⌘↩)")
+                .accessibilityLabel(app.t("Run", "Executar"))
+                .help(app.t("Compile and run main.go (⌘↩)", "Compilar e rodar main.go (⌘↩)"))
             }
         }
         .focusedSceneValue(\.playground, playground)
         .onChange(of: playground.outcome.map { $0.compiled }) { _, compiled in
             guard let compiled else { return }
-            AccessibilityNotification.Announcement(compiled ? "Programa executado." : "Não compilou.").post()
+            AccessibilityNotification.Announcement(compiled
+                ? app.t("Program ran.", "Programa executado.")
+                : app.t("Did not compile.", "Não compilou.")).post()
         }
     }
 
@@ -196,18 +299,18 @@ struct PlaygroundView: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 LabelText("main.go · go \(Toolchain.languageVersion)", color: Theme.link)
-                Text("Rascunho").font(Theme.screenTitle).foregroundStyle(Theme.text)
+                Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle).foregroundStyle(Theme.text)
             }
             Spacer(minLength: 12)
             if app.playground.running {
-                Pill(text: "Compilando", symbol: "circle.dotted")
+                Pill(text: app.t("Compiling", "Compilando"), symbol: "circle.dotted")
             } else if let outcome = app.playground.outcome {
                 if !outcome.compiled {
-                    Pill(text: "Não compila", color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+                    Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
                 } else if outcome.panic != nil {
-                    Pill(text: "Pânico", color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+                    Pill(text: app.t("Panic", "Pânico"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
                 } else {
-                    Pill(text: "Executado", color: Theme.pass, symbol: "checkmark")
+                    Pill(text: app.t("Ran", "Executado"), color: Theme.pass, symbol: "checkmark")
                 }
             }
         }
@@ -225,10 +328,11 @@ struct PlaygroundView: View {
             }
             .opacity(app.playground.running ? 0.55 : 1)
         } else if app.playground.running {
-            ProgressView("Compilando…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView(app.t("Compiling…", "Compilando…")).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            EmptyState(symbol: "play.circle", title: "Escreva e execute",
-                       text: "Use Executar (⌘↩). O go compila main.go e a saída aparece aqui. Em paralelo, o go vet procura defeitos prováveis.")
+            EmptyState(symbol: "play.circle", title: app.t("Write and run", "Escreva e execute"),
+                       text: app.t("Use Run (⌘↩). go compiles main.go and the output shows up here. Meanwhile, go vet looks for likely bugs.",
+                                   "Use Executar (⌘↩). O go compila main.go e a saída aparece aqui. Em paralelo, o go vet procura defeitos prováveis."))
         }
     }
 }
@@ -241,12 +345,14 @@ struct PlaygroundInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Rascunho").font(Theme.panelTitle)
-                    MarkdownText(text: "Um arquivo só, `package main` com `func main`, para testar uma ideia, rodar um exemplo de capítulo ou provocar o compilador de propósito. O código fica salvo entre uma abertura e outra.", size: 13.5)
+                    Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle)
+                    MarkdownText(text: app.t(
+                        "A single file, `package main` with `func main`, to try an idea, run a chapter example or provoke the compiler on purpose. The code is saved between launches.",
+                        "Um arquivo só, `package main` com `func main`, para testar uma ideia, rodar um exemplo de capítulo ou provocar o compilador de propósito. O código fica salvo entre uma abertura e outra."), size: 13.5)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    LabelText("Exemplos").padding(.bottom, 6)
-                    ForEach(Playground.samples, id: \.title) { sample in
+                    LabelText(app.t("Examples", "Exemplos")).padding(.bottom, 6)
+                    ForEach(Playground.samples(app.language), id: \.title) { sample in
                         Button { load(sample.code) } label: {
                             HStack {
                                 Image(systemName: "doc.text").foregroundStyle(Theme.secondary)
@@ -261,33 +367,42 @@ struct PlaygroundInspector: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    LabelText("Como roda")
-                    MarkdownText(text: """
+                    LabelText(app.t("How it runs", "Como roda"))
+                    MarkdownText(text: app.t("""
+                    - Built with `go build`, as in `go run`: an index past the slice and a `nil` pointer become a panic.
+                    - `go vet` runs alongside; what it flags shows up as a warning, and the program runs anyway.
+                    - Standard library only: no internet, no `go get`.
+                    - No input: `os.Stdin` is empty.
+                    - The program is stopped after \(GoRunner.runTimeLimit.components.seconds) s.
+                    """, """
                     - Compilado com `go build`, como num `go run`: índice fora do slice e ponteiro `nil` viram pânico.
                     - O `go vet` roda junto; o que ele aponta aparece como aviso, e o programa roda assim mesmo.
                     - Só a biblioteca padrão: sem internet, nada de `go get`.
                     - Sem entrada: `os.Stdin` chega vazio.
                     - O programa é interrompido depois de \(GoRunner.runTimeLimit.components.seconds) s.
-                    """, size: 13)
+                    """), size: 13)
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .confirmationDialog("Trocar o código do Rascunho?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
-            Button("Trocar", role: .destructive) {
+        .confirmationDialog(app.t("Replace the Playground code?", "Trocar o código do Rascunho?"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
+            Button(app.t("Replace", "Trocar"), role: .destructive) {
                 if let pending { app.playground.open(pending) }
                 pending = nil
             }
         } message: {
-            Text("O que está no editor dá lugar ao exemplo.")
+            Text(app.t("What's in the editor is replaced by the example.", "O que está no editor dá lugar ao exemplo."))
         }
     }
 
     private func load(_ code: String) {
         let current = app.playground.code
-        let isSample = current == Playground.starter || Playground.samples.contains { $0.code == current }
+        // Um exemplo, ou o código inicial, de qualquer um dos idiomas: trocar não perde nada.
+        let isSample = AppLanguage.allCases.contains { language in
+            current == Playground.starter(language) || Playground.samples(language).contains { $0.code == current }
+        }
         if isSample { app.playground.open(code) } else { pending = code }
     }
 }

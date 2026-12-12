@@ -4,6 +4,7 @@ import GoCore
 /// Os testes do exercício: o resultado da rodada numa faixa em cima, a lista à esquerda e o
 /// teste escolhido à direita. Quando o arquivo não compila, o lugar todo é dos erros.
 struct TestPanel: View {
+    @Environment(\.appLanguage) private var lang
     let session: ExerciseSession
     let onReveal: (Int) -> Void
 
@@ -14,15 +15,16 @@ struct TestPanel: View {
             if let violations = session.violations {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("O arquivo nem foi compilado: este exercício pede para chegar ao mesmo resultado sem o que está abaixo. Comentários e textos entre aspas não contam.")
+                        Text(lang.t("The file was not even compiled: this exercise asks you to reach the same result without what is listed below. Comments and quoted strings don't count.",
+                                    "O arquivo nem foi compilado: este exercício pede para chegar ao mesmo resultado sem o que está abaixo. Comentários e textos entre aspas não contam."))
                             .font(.callout)
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         ForEach(violations, id: \.self) { violation in
-                            Notice(symbol: "nosign", color: Theme.fail, title: "A linha \(violation.line) usa \(violation.word)") {
+                            Notice(symbol: "nosign", color: Theme.fail, title: lang.t("Line \(violation.line) uses \(violation.word)", "A linha \(violation.line) usa \(violation.word)")) {
                                 VStack(alignment: .leading, spacing: 6) {
                                     MarkdownText(text: violation.reason, size: 13)
-                                    Button("Ir para a linha \(violation.line)") { onReveal(violation.line) }
+                                    Button(lang.t("Go to Line \(violation.line)", "Ir para a linha \(violation.line)")) { onReveal(violation.line) }
                                         .buttonStyle(.link)
                                         .font(.callout)
                                 }
@@ -56,7 +58,7 @@ struct TestPanel: View {
 
     @ViewBuilder private var detail: some View {
         if let failure = session.failure {
-            Notice(symbol: "bolt.horizontal.circle", color: Theme.fail, title: "O app não conseguiu rodar os testes.") {
+            Notice(symbol: "bolt.horizontal.circle", color: Theme.fail, title: lang.t("The app could not run the tests.", "O app não conseguiu rodar os testes.")) {
                 Text(failure).font(.callout.monospaced()).textSelection(.enabled)
             }
             .padding(14)
@@ -66,11 +68,12 @@ struct TestPanel: View {
                     TestDetail(session: session, run: run, onReveal: onReveal).id(run.index)
                 } else {
                     EmptyState(symbol: "circle.dashed", title: session.exercise.testCases[index].title,
-                               text: "Este teste ainda não rodou. Use Testar (⌘↩).")
+                               text: lang.t("This test hasn't run yet. Use Run Tests (⌘↩).", "Este teste ainda não rodou. Use Testar (⌘↩)."))
                 }
             } else {
-                EmptyState(symbol: "play.circle", title: "Rode os testes",
-                           text: "Use Testar (⌘↩). O `go test` compila o seu arquivo junto com os testes; se não compilar, os erros aparecem aqui embaixo.")
+                EmptyState(symbol: "play.circle", title: lang.t("Run the tests", "Rode os testes"),
+                           text: lang.t("Use Run Tests (⌘↩). `go test` compiles your file together with the tests; if it doesn't compile, the errors show up down here.",
+                                        "Use Testar (⌘↩). O `go test` compila o seu arquivo junto com os testes; se não compilar, os erros aparecem aqui embaixo."))
             }
         }
     }
@@ -78,15 +81,18 @@ struct TestPanel: View {
     /// O `go test` passa o `go vet` antes de rodar: quando só ele reclamou, o código compila.
     private func intro(_ errors: [Diagnostic]) -> String {
         if errors.allSatisfy({ $0.source == .vet }) {
-            return "O código compila, mas o `go vet`, que o `go test` roda antes dos testes, achou um defeito provável. Os testes só rodam depois que ele fica satisfeito."
+            return lang.t("The code compiles, but `go vet`, which `go test` runs before the tests, found a likely bug. The tests only run once it is satisfied.",
+                          "O código compila, mas o `go vet`, que o `go test` roda antes dos testes, achou um defeito provável. Os testes só rodam depois que ele fica satisfeito.")
         }
-        return "O compilador recusou o arquivo, e os testes não rodaram. Comece pelo primeiro erro: os seguintes costumam ser consequência dele."
+        return lang.t("The compiler rejected the file, so the tests did not run. Start with the first error: the ones after it are often a consequence of it.",
+                      "O compilador recusou o arquivo, e os testes não rodaram. Comece pelo primeiro erro: os seguintes costumam ser consequência dele.")
     }
 }
 
 /// O resultado da última rodada. Fica numa faixa acima da lista, e não flutuando sobre ela,
 /// para nunca cobrir os últimos testes.
 private struct RunSummary: View {
+    @Environment(\.appLanguage) private var lang
     let session: ExerciseSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -96,12 +102,12 @@ private struct RunSummary: View {
             Spacer(minLength: 8)
             if session.allPassed {
                 HStack(spacing: 8) {
-                    Button { session.requestSolution() } label: { Label("Comparar", systemImage: "eye") }
-                        .help("Comparar com a solução de referência")
+                    Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
+                        .help(lang.t("Compare with the reference solution", "Comparar com a solução de referência"))
                     if let next = session.nextExercise {
-                        Button { session.showNext() } label: { Label("Próximo exercício", systemImage: "arrow.right") }
+                        Button { session.showNext() } label: { Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
                             .buttonStyle(.borderedProminent)
-                            .help("Abrir \(next.title) (⌘])")
+                            .help(lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
                     }
                 }
                 .transition(.opacity)
@@ -118,7 +124,7 @@ private struct RunSummary: View {
         if session.running {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Compilando e testando…").foregroundStyle(Theme.secondary)
+                Text(lang.t("Compiling and testing…", "Compilando e testando…")).foregroundStyle(Theme.secondary)
             }
         } else if session.allPassed, let text = session.resultText {
             HStack(spacing: 8) {
@@ -128,7 +134,8 @@ private struct RunSummary: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
-                    Text(session.nextExercise.map { "Próximo: \($0.title)." } ?? "Você terminou todos os exercícios.")
+                    Text(session.nextExercise.map { lang.t("Next: \($0.title).", "Próximo: \($0.title).") }
+                         ?? lang.t("You have finished every exercise.", "Você terminou todos os exercícios."))
                         .font(.callout)
                         .foregroundStyle(Theme.secondary)
                 }
@@ -147,13 +154,15 @@ private struct RunSummary: View {
                 Text(text).foregroundStyle(Theme.text).contentTransition(.numericText())
             }
         } else {
-            Text(session.total == 1 ? "1 teste, ainda sem rodar." : "\(session.total) testes, ainda sem rodar.")
+            Text(session.total == 1 ? lang.t("1 test, not run yet.", "1 teste, ainda sem rodar.")
+                 : lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
                 .foregroundStyle(Theme.secondary)
         }
     }
 }
 
 private struct TestList: View {
+    @Environment(\.appLanguage) private var lang
     @Bindable var session: ExerciseSession
 
     var body: some View {
@@ -165,11 +174,12 @@ private struct TestList: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .accessibilityLabel("Testes")
+        .accessibilityLabel(lang.t("Tests", "Testes"))
     }
 }
 
 private struct TestRow: View {
+    @Environment(\.appLanguage) private var lang
     let name: String
     let outcome: TestResult.Outcome?
     let dimmed: Bool
@@ -189,10 +199,10 @@ private struct TestRow: View {
 
     private var state: String {
         switch outcome {
-        case .passed: "passou"
-        case .failed: "falhou"
-        case .timedOut: "passou do tempo"
-        case nil: "não rodou"
+        case .passed: lang.t("passed", "passou")
+        case .failed: lang.t("failed", "falhou")
+        case .timedOut: lang.t("timed out", "passou do tempo")
+        case nil: lang.t("not run", "não rodou")
         }
     }
 
@@ -208,6 +218,7 @@ private struct TestRow: View {
 
 /// O teste escolhido: o que se esperava e o que veio, onde quebrou e o que o código imprimiu.
 private struct TestDetail: View {
+    @Environment(\.appLanguage) private var lang
     let session: ExerciseSession
     let run: TestResult
     let onReveal: (Int) -> Void
@@ -245,11 +256,13 @@ private struct TestDetail: View {
                 }
                 switch run.outcome {
                 case .passed:
-                    Label("Passou.", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.pass)
+                    Label(lang.t("Passed.", "Passou."), systemImage: "checkmark.circle.fill").foregroundStyle(Theme.pass)
                 case .timedOut:
                     Notice(symbol: "hourglass", color: Theme.warn,
-                           title: "Passou de \(GoRunner.testTimeLimit.components.seconds) s e foi interrompido.") {
-                        MarkdownText(text: "Provável laço sem fim, ou uma goroutine esperando num canal que nunca recebe nada. Confira a condição de parada dos seus `for` e quem envia em cada canal.", size: 13)
+                           title: lang.t("Took longer than \(GoRunner.testTimeLimit.components.seconds) s and was stopped.",
+                                         "Passou de \(GoRunner.testTimeLimit.components.seconds) s e foi interrompido.")) {
+                        MarkdownText(text: lang.t("Probably an endless loop, or a goroutine waiting on a channel that never gets anything. Check the stop condition of your `for` loops and who sends on each channel.",
+                                                  "Provável laço sem fim, ou uma goroutine esperando num canal que nunca recebe nada. Confira a condição de parada dos seus `for` e quem envia em cada canal."), size: 13)
                     }
                 case .failed:
                     failure
@@ -265,11 +278,11 @@ private struct TestDetail: View {
         if run.obtained != nil || run.expected != nil {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
                 GridRow {
-                    LabelText("esperado")
+                    LabelText(lang.t("want", "esperado"))
                     value(run.expected ?? "", color: Theme.pass)
                 }
                 GridRow {
-                    LabelText("obtido")
+                    LabelText(lang.t("got", "obtido"))
                     value(run.obtained ?? "", color: Theme.fail)
                 }
             }
@@ -280,7 +293,7 @@ private struct TestDetail: View {
         if let message = run.message, !message.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    LabelText(run.panicked ? "pânico" : "o teste reclamou", color: Theme.fail)
+                    LabelText(run.panicked ? lang.t("panic", "pânico") : lang.t("the test complained", "o teste reclamou"), color: Theme.fail)
                     if let location = run.location {
                         Text("\(location.file):\(location.line)")
                             .font(.callout.monospaced())
@@ -288,7 +301,7 @@ private struct TestDetail: View {
                     }
                     Spacer(minLength: 0)
                     if let location = run.location, location.file == session.exercise.fileName {
-                        Button("Ir para a linha \(location.line)") { onReveal(location.line) }
+                        Button(lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")) { onReveal(location.line) }
                             .buttonStyle(.link)
                             .font(.callout)
                     }
@@ -298,11 +311,12 @@ private struct TestDetail: View {
                     .foregroundStyle(Theme.text)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                if run.panicked, let entry = ErrorGlossary.match(message) {
+                if run.panicked, let entry = ErrorGlossary.match(message, in: lang) {
                     GlossaryNote(entry: entry)
                 }
                 if let location = run.location, location.file == session.exercise.testFileName {
-                    Text("A linha \(location.line) de \(location.file) é a do teste que reclamou; o defeito está no seu código.")
+                    Text(lang.t("Line \(location.line) of \(location.file) is where the test complained; the bug is in your code.",
+                                "A linha \(location.line) de \(location.file) é a do teste que reclamou; o defeito está no seu código."))
                         .font(.callout)
                         .foregroundStyle(Theme.secondary)
                 }
@@ -315,7 +329,7 @@ private struct TestDetail: View {
 
     private var printed: some View {
         VStack(alignment: .leading, spacing: 6) {
-            LabelText("saída")
+            LabelText(lang.t("output", "saída"))
             Text(run.output)
                 .font(.system(size: size, design: .monospaced))
                 .foregroundStyle(Theme.secondary)

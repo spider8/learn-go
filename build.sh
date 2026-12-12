@@ -6,6 +6,8 @@
 #   ./build.sh run -route playground   abre direto numa tela (welcome, playground,
 #                                      chapter:<id>, exercise:<id>)
 #   ./build.sh run -appearance light   uma aparência (light, dark, light-hc, dark-hc)
+#   ./build.sh run -lang en            abre em inglês (en) ou português (pt) só nesta execução,
+#                                      sem mudar o idioma escolhido no menu
 #   ./build.sh run -window 1160x680    a janela num tamanho (nunca abaixo do mínimo)
 #   ./build.sh run -route exercise:ola -test solution
 #                                      roda os testes com a solução (ou starter, ou um arquivo .go)

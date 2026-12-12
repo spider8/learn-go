@@ -27,8 +27,8 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
     /// a linha de saída original.
     public let rendered: String
 
-    /// A explicação em português, se a mensagem é uma das conhecidas.
-    public var glossary: ErrorGlossary.Entry? { ErrorGlossary.match(message) }
+    /// A explicação curta, se a mensagem é uma das conhecidas.
+    public func glossary(in language: AppLanguage) -> ErrorGlossary.Entry? { ErrorGlossary.match(message, in: language) }
 
     /// A linha, se a mensagem cai no arquivo indicado.
     public func line(in file: String) -> Int? {
