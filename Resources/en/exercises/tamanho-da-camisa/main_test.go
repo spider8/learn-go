@@ -28,6 +28,15 @@ func TestUnknown(t *testing.T) {
 	}
 }
 
+// The message carries the text as it came
+func TestOriginalMessage(t *testing.T) {
+	_, err := ParseSize(" xxl ")
+	check(t, `the error of ParseSize(" xxl ") exists`, err != nil, true)
+	if err != nil {
+		check(t, "the message", err.Error(), `unknown size: " xxl "`)
+	}
+}
+
 // Empty text
 func TestEmpty(t *testing.T) {
 	_, err := ParseSize("")

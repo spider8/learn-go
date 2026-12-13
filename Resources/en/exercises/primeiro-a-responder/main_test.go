@@ -16,9 +16,11 @@ func after(delay time.Duration, text string) <-chan string {
 
 // The answer arrives before the deadline
 func TestInTime(t *testing.T) {
+	start := time.Now()
 	r, ok := WithTimeout(after(10*time.Millisecond, "ready"), 500*time.Millisecond)
 	check(t, "the answer", r, "ready")
 	check(t, "arrived in time", ok, true)
+	check(t, "returned without waiting out the whole timeout", time.Since(start) < 250*time.Millisecond, true)
 }
 
 // The time runs out first

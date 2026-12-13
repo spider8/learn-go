@@ -28,6 +28,13 @@ func TestStructs(t *testing.T) {
 	check(t, "the products in stock", inStock, []Product{{"bread", 3}})
 }
 
+// The original list stays as it was
+func TestLeavesOriginal(t *testing.T) {
+	original := []int{1, 20, 3, 40}
+	Filter(original, func(n int) bool { return n > 10 })
+	check(t, "the original list after Filter", original, []int{1, 20, 3, 40})
+}
+
 // Nothing passes
 func TestNone(t *testing.T) {
 	none := Filter([]int{1, 2, 3}, func(int) bool { return false })

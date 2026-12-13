@@ -35,3 +35,19 @@ func TestMuitasCatracas(t *testing.T) {
 		confira(t, "Vezes("+n+")", p.Vezes(n), 10000)
 	}
 }
+
+// Consultar enquanto as catracas marcam
+func TestLendoJunto(t *testing.T) {
+	p := NovaPresenca()
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			for range 200 {
+				p.Marcar("Ana")
+				_ = p.Vezes("Ana")
+			}
+		})
+	}
+	wg.Wait()
+	confira(t, `Vezes("Ana")`, p.Vezes("Ana"), 4000)
+}

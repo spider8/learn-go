@@ -22,8 +22,8 @@ and solving exercises graded by <code>go test</code>, with the Go on your machin
 
 ## What's inside
 
-- **17 chapters**, from *Hello, Go* to *Enums*, by way of variables, formatting, functions, loops, structs, interfaces, errors, slices, maps, pointers, packages, goroutines and channels, mutexes and generics. There are 183 examples that run right there, 29 of them made to fail to compile, and 9 drawings of the stack and the heap.
-- **76 exercises** of four kinds: **Make it compile**, where the file starts out broken and the compiler tells you what to do; **Implement**, where you write the functions until the 179 tests pass; **Predict**, where you read a program and bet on what Go will do before you see it; and **Refactor**, where the code already works and has to keep working without a given word, such as `break` or `switch`.
+- **17 chapters**, from *Hello, Go* to *Enums*, by way of variables, formatting, functions, loops, structs, interfaces, errors, slices, maps, pointers, packages, goroutines and channels, mutexes and generics. There are 185 examples that run right there, 29 of them made to fail to compile, and 9 drawings of the stack and the heap.
+- **76 exercises** of four kinds: **Make it compile**, where the file starts out broken and the compiler tells you what to do; **Implement**, where you write the functions until the 182 tests pass; **Predict**, where you read a program and bet on what Go will do before you see it; and **Refactor**, where the code already works and has to keep working without a given word, such as `break` or `switch`.
 - **Playground:** a `main.go` of your own, for trying ideas and reading compiler errors and `go vet` warnings at your own pace.
 - **Errors explained:** the most common messages from the compiler, `go vet` and the runtime (unused variable, unused import, nil map, index out of range, deadlock, copied mutex and 29 others) come with a short explanation next to the original message.
 
@@ -171,7 +171,7 @@ swift test
 With Go installed, the 53 tests (some repeated for each exercise or language) check, in both languages, that:
 
 - each exercise's solution passes every test, and the starter code doesn't (in **Implement** exercises it compiles and fails; in **Make it compile** it doesn't compile, and the message the hint quotes is the one the compiler gives; in **Refactor** it uses the forbidden word);
-- 54 plausible wrong answers per language, in 39 exercises, fail at least one test or are rejected;
+- 60 plausible wrong answers per language, in 40 exercises, fail at least one test or are rejected;
 - the right answer to each **Predict** is what Go does with the program: the same error, the same output or the same panic;
 - each chapter example does what the text says: it compiles and runs, doesn't compile (with the error the text quotes), panics or gets a `go vet` warning, according to the block's tag;
 - an example's errors point at the line shown in the block, even when the app rearranged the program to compile it;

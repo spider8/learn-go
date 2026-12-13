@@ -35,3 +35,19 @@ func TestManyTurnstiles(t *testing.T) {
 		check(t, "Count("+n+")", a.Count(n), 10000)
 	}
 }
+
+// Reading while the turnstiles mark
+func TestReadingAlong(t *testing.T) {
+	a := NewAttendance()
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			for range 200 {
+				a.Mark("Ana")
+				_ = a.Count("Ana")
+			}
+		})
+	}
+	wg.Wait()
+	check(t, `Count("Ana")`, a.Count("Ana"), 4000)
+}

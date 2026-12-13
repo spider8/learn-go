@@ -22,8 +22,8 @@ e resolvendo exercícios corrigidos pelo <code>go test</code>, com o Go da sua m
 
 ## O que tem dentro
 
-- **17 capítulos**, de *Olá, Go* até *Enums*, passando por variáveis, formatação, funções, laços, structs, interfaces, erros, slices, mapas, ponteiros, pacotes, goroutines e canais, mutexes e genéricos. São 183 exemplos que rodam ali mesmo, 29 deles feitos para não compilar, e 9 desenhos da pilha e do heap.
-- **76 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 179 testes passarem; **Preveja**, em que você lê um programa e aposta no que o Go vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `break` ou `switch`.
+- **17 capítulos**, de *Olá, Go* até *Enums*, passando por variáveis, formatação, funções, laços, structs, interfaces, erros, slices, mapas, ponteiros, pacotes, goroutines e canais, mutexes e genéricos. São 185 exemplos que rodam ali mesmo, 29 deles feitos para não compilar, e 9 desenhos da pilha e do heap.
+- **76 exercícios** de quatro tipos: **Faça compilar**, em que o arquivo vem quebrado e o compilador diz o que fazer; **Implemente**, em que você escreve as funções até os 182 testes passarem; **Preveja**, em que você lê um programa e aposta no que o Go vai fazer antes de ver; e **Refatore**, em que o código já funciona e precisa continuar funcionando sem uma palavra, como `break` ou `switch`.
 - **Rascunho:** um `main.go` só seu, para testar ideias e ler os erros do compilador e os avisos do `go vet` com calma.
 - **Erros explicados:** as mensagens mais comuns do compilador, do `go vet` e do runtime (variável não usada, import sobrando, mapa `nil`, índice fora da slice, deadlock, mutex copiado e outras 29) trazem uma explicação curta em português ao lado da mensagem original.
 
@@ -167,7 +167,7 @@ swift test
 Com o Go instalado, os 53 testes (alguns repetidos para cada exercício ou idioma) conferem, nos dois idiomas, que:
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não (nos **Implemente** ele compila e falha; nos **Faça compilar** não compila, e a mensagem que a dica cita é a que o compilador dá; nos **Refatore** usa a palavra proibida);
-- 54 respostas erradas plausíveis por idioma, em 39 exercícios, falham em pelo menos um teste ou são recusadas;
+- 60 respostas erradas plausíveis por idioma, em 40 exercícios, falham em pelo menos um teste ou são recusadas;
 - a resposta certa de cada **Preveja** é o que o Go faz com o programa: o mesmo erro, a mesma saída ou o mesmo pânico;
 - cada exemplo dos capítulos faz o que o texto diz: compila e roda, não compila (com o erro que o texto cita), entra em pânico ou recebe um aviso do `go vet`, conforme a marcação do bloco;
 - os erros de um exemplo apontam a linha que aparece no bloco, mesmo quando o app reorganizou o programa para compilar;

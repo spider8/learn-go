@@ -41,6 +41,21 @@ conteúdo.
 - **Imports automáticos ignoram comentários e textos.** `// strings.ToUpper` não importa
   `strings`; senão o exemplo não compila por import sobrando.
 
+## Conteúdo
+
+- **Um exemplo citado no meio do texto também precisa compilar.** `uint8(250) + 10` aparecia
+  como exemplo de conta que "dá a volta", mas é conta de constantes e o compilador recusa. O que
+  o texto afirma sobre um trecho de código é conferido rodando o trecho, mesmo quando ele não
+  está num bloco.
+- **O curso fala do Go de três versões.** Os módulos declaram `go 1.25`, o app aceita o 1.25 e o
+  instalado aqui é o 1.27. Novidade de linguagem (`new(valor)` do 1.26, métodos genéricos e
+  campos promovidos no literal do 1.27) só entra como texto, dizendo a versão; novidade de
+  biblioteca (`errors.AsType`, 1.26) também, porque o exemplo não rodaria num Go 1.25.
+- **Um teste de exercício precisa de uma resposta errada que ele pega.** Seis testes aceitavam
+  respostas plausíveis: leitura sem trava (as leituras vinham depois do `Wait`), `Sleep` do prazo
+  inteiro, filtro no lugar, `v == nil` no lugar de `len(v) == 0`, mensagem de erro com o texto já
+  normalizado, nome vazio agrupado. Cada uma virou arquivo em `WrongAnswers`.
+
 ## Corretor
 
 - **Pacote `main` sem `func main` compila no `go test`.** Os arquivos dos exercícios de escrever

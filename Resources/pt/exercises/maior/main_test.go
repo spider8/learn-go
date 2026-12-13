@@ -29,4 +29,7 @@ func TestVazia(t *testing.T) {
 	n, ok := Maior(nil)
 	confira(t, "Maior(nil)", n, 0)
 	confira(t, "o ok de Maior(nil)", ok, false)
+	n, ok = Maior([]int{})
+	confira(t, "Maior([])", n, 0)
+	confira(t, "o ok de Maior([])", ok, false)
 }

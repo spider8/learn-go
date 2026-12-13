@@ -29,4 +29,7 @@ func TestEmpty(t *testing.T) {
 	n, ok := Largest(nil)
 	check(t, "Largest(nil)", n, 0)
 	check(t, "the ok of Largest(nil)", ok, false)
+	n, ok = Largest([]int{})
+	check(t, "Largest([])", n, 0)
+	check(t, "the ok of Largest([])", ok, false)
 }

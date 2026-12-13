@@ -118,7 +118,7 @@ The chapter on loops shows `for range` over a string, which goes rune by rune an
 
 ## Joining and transforming
 
-`+` joins strings. Since a `string` is immutable, each `+` creates a new string, which is perfectly fine for a few pieces. The `strings` package has the everyday operations:
+`+` joins strings. Since a `string` is immutable, each `+` creates a new string, which is perfectly fine for a few pieces. To build a big string bit by bit, inside a loop, there is `strings.Builder`, which gathers the pieces without creating a new string at every step. The `strings` package has the everyday operations:
 
 ```go
 name := "  Rita Lee  "

@@ -16,9 +16,11 @@ func depoisDe(atraso time.Duration, texto string) <-chan string {
 
 // A resposta chega antes do prazo
 func TestATempo(t *testing.T) {
+	inicio := time.Now()
 	r, ok := ComPrazo(depoisDe(10*time.Millisecond, "pronto"), 500*time.Millisecond)
 	confira(t, "a resposta", r, "pronto")
 	confira(t, "chegou a tempo", ok, true)
+	confira(t, "voltou sem esperar o prazo inteiro", time.Since(inicio) < 250*time.Millisecond, true)
 }
 
 // O prazo acaba antes

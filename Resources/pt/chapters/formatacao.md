@@ -118,7 +118,7 @@ O capítulo sobre laços mostra o `for range` sobre um texto, que anda de runa e
 
 ## Juntar e transformar
 
-O `+` junta textos. Como uma `string` é imutável, cada `+` cria um texto novo, o que é perfeitamente bom para poucas partes. O pacote `strings` tem as operações do dia a dia:
+O `+` junta textos. Como uma `string` é imutável, cada `+` cria um texto novo, o que é perfeitamente bom para poucas partes. Para montar um texto grande aos poucos, dentro de um laço, existe o `strings.Builder`, que vai juntando as partes sem criar um texto novo a cada passo. O pacote `strings` tem as operações do dia a dia:
 
 ```go
 nome := "  Rita Lee  "

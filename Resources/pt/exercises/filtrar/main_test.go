@@ -28,6 +28,13 @@ func TestStructs(t *testing.T) {
 	confira(t, "os produtos com estoque", comEstoque, []Produto{{"pão", 3}})
 }
 
+// A lista original fica como estava
+func TestNaoMexe(t *testing.T) {
+	original := []int{1, 20, 3, 40}
+	Filtrar(original, func(n int) bool { return n > 10 })
+	confira(t, "a lista original depois de Filtrar", original, []int{1, 20, 3, 40})
+}
+
 // Nada passa
 func TestNenhum(t *testing.T) {
 	nada := Filtrar([]int{1, 2, 3}, func(int) bool { return false })

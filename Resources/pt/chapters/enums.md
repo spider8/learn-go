@@ -124,7 +124,7 @@ fmt.Println(Domingo, Segunda, Terca)
 
 ## Opções que se combinam
 
-Quando os valores podem valer ao mesmo tempo (as permissões de um arquivo, por exemplo), cada constante ocupa um bit, com `1 << iota`, e as combinações são feitas com `|`. Para conferir se uma opção está ligada, use `&`:
+Quando os valores podem valer ao mesmo tempo (as permissões de um arquivo, por exemplo), cada constante ocupa um bit, com `1 << iota`, e as combinações são feitas com `|`. Para conferir se uma opção está ligada, use `&`. E para desligar uma, existe o `&^` ("e não"): `minha &^ Escrever` é `minha` sem o bit de `Escrever`.
 
 ```go
 type Permissao uint8

@@ -6,7 +6,7 @@
   "hints": [
     "The dollars are `c / 100` and the cents are `c % 100`, both integers.",
     "The `%02d` verb writes an integer with at least two digits, padding with a zero on the left: `5` becomes `05`.",
-    "`return fmt.Sprintf(\"$%d.%02d\", int(c)/100, int(c)%100)`. Converting to `int` keeps `fmt` from treating the value as a `Cents`."
+    "`return fmt.Sprintf(\"$%d.%02d\", c/100, c%100)`. `%d` treats the `Cents` as the integer it is. A `%v` with `c` itself, though, would call `String` again, forever."
   ],
   "file": "dollars"
 }

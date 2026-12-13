@@ -6,6 +6,6 @@
   "hints": [
     "Os reais são `c / 100` e os centavos são `c % 100`, ambos inteiros.",
     "O verbo `%02d` escreve um inteiro com pelo menos dois dígitos, completando com zero à esquerda: `5` vira `05`.",
-    "`return fmt.Sprintf(\"R$ %d,%02d\", int(c)/100, int(c)%100)`. Converter para `int` evita que o `fmt` trate o valor como um `Centavos`."
+    "`return fmt.Sprintf(\"R$ %d,%02d\", c/100, c%100)`. O `%d` trata o `Centavos` como o inteiro que ele é. Já um `%v` com o próprio `c` chamaria `String` de novo, sem fim."
   ]
 }

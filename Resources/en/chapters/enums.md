@@ -124,7 +124,7 @@ fmt.Println(Sunday, Monday, Tuesday)
 
 ## Options that combine
 
-When the values can hold at the same time (the permissions of a file, for example), each constant takes one bit, with `1 << iota`, and combinations are made with `|`. To check whether an option is on, use `&`:
+When the values can hold at the same time (the permissions of a file, for example), each constant takes one bit, with `1 << iota`, and combinations are made with `|`. To check whether an option is on, use `&`. And to turn one off, there is `&^` ("and not"): `mine &^ Write` is `mine` without the `Write` bit.
 
 ```go
 type Permission uint8

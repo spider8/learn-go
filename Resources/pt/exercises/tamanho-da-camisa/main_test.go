@@ -5,26 +5,35 @@ import "testing"
 // Os tamanhos como vêm
 func TestExatos(t *testing.T) {
 	for texto, quero := range map[string]Tamanho{"P": P, "M": M, "G": G, "GG": GG} {
-		got, err := LerTamanho(texto)
-		confira(t, "LerTamanho(\""+texto+"\")", got, quero)
+		obtido, err := LerTamanho(texto)
+		confira(t, "LerTamanho(\""+texto+"\")", obtido, quero)
 		confira(t, "o erro de LerTamanho(\""+texto+"\") é nil", err == nil, true)
 	}
 }
 
 // Minúsculas e espaços
 func TestNormaliza(t *testing.T) {
-	got, err := LerTamanho("  gg ")
-	confira(t, `LerTamanho("  gg ")`, got, GG)
+	obtido, err := LerTamanho("  gg ")
+	confira(t, `LerTamanho("  gg ")`, obtido, GG)
 	confira(t, `o erro de LerTamanho("  gg ") é nil`, err == nil, true)
 }
 
 // Um tamanho que não existe
 func TestDesconhecido(t *testing.T) {
-	got, err := LerTamanho("XG")
-	confira(t, `LerTamanho("XG")`, got, Indefinido)
+	obtido, err := LerTamanho("XG")
+	confira(t, `LerTamanho("XG")`, obtido, Indefinido)
 	confira(t, `o erro de LerTamanho("XG") existe`, err != nil, true)
 	if err != nil {
 		confira(t, "a mensagem", err.Error(), `tamanho desconhecido: "XG"`)
+	}
+}
+
+// A mensagem traz o texto como veio
+func TestMensagemOriginal(t *testing.T) {
+	_, err := LerTamanho(" xg ")
+	confira(t, `o erro de LerTamanho(" xg ") existe`, err != nil, true)
+	if err != nil {
+		confira(t, "a mensagem", err.Error(), `tamanho desconhecido: " xg "`)
 	}
 }
 
