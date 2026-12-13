@@ -120,7 +120,7 @@ fmt.Println(s.Pop())
 fmt.Println(s.Pop())
 ```
 
-When you use the type, the parameter goes in square brackets, `Stack[string]`, because there is no argument to infer it from. The methods repeat the parameter in the receiver, `(s *Stack[T])`, but they can't have type parameters of their own.
+When you use the type, the parameter goes in square brackets, `Stack[string]`, because there is no argument to infer it from. The methods repeat the parameter in the receiver, `(s *Stack[T])`. Up to Go 1.26, they couldn't have type parameters of their own; Go 1.27 started accepting generic methods, but only in modules that declare that version, which the exercises in this app don't.
 
 ## When the type can't be inferred
 

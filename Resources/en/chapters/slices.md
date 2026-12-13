@@ -113,7 +113,7 @@ stack = append(stack, more...)
 fmt.Println(stack)
 ```
 
-What `append` does depends on the capacity. If there is still room, it writes into the same array and returns a longer slice over it. If there isn't, it allocates a bigger array (usually twice the size), copies everything there and returns a slice over the new array. The old array is left for the garbage collector.
+What `append` does depends on the capacity. If there is still room, it writes into the same array and returns a longer slice over it. If there isn't, it allocates a bigger array (twice the size while the slice is small; big ones grow in smaller steps), copies everything there and returns a slice over the new array. The old array is left for the garbage collector.
 
 ```go
 x := []int{1, 2, 3}

@@ -76,6 +76,8 @@ fmt.Println(*counter, *p)
 
 Notice `p.X`: with a pointer to a struct, Go follows the pointer on its own, and you don't need to write `(*p).X`.
 
+Since Go 1.26, `new` also takes a value in place of the type: `new(42)` creates an `int` that already starts at 42 and returns its address. Like every change to the language, this only holds in modules that declare `go 1.26` or later; in this app's exercises, which declare `go 1.25`, the compiler refuses it.
+
 And it is safe to return the address of a local variable. In C, that would be a pointer to memory that has already been freed; in Go, the compiler notices that the variable is still used after the function ends and puts it on the heap, where the garbage collector takes care of it:
 
 ```go

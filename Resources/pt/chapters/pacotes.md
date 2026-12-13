@@ -81,7 +81,7 @@ A linha `go 1.25` diz a versão mínima da linguagem que o módulo usa. Os exerc
 
 ## Dependências
 
-Para usar um pacote de outro módulo, o `go get` baixa e anota a versão no `go.mod`, e o `go.sum` guarda o hash de cada arquivo baixado, para ninguém trocar o código por baixo:
+Para usar um pacote de outro módulo, o `go get` baixa e anota a versão no `go.mod`, e o `go.sum` guarda o hash de cada módulo baixado, para ninguém trocar o código por baixo:
 
 ```text
 $ go get github.com/google/uuid@v1.6.0

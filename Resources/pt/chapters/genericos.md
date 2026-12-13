@@ -120,7 +120,7 @@ fmt.Println(p.Desempilhar())
 fmt.Println(p.Desempilhar())
 ```
 
-Ao usar o tipo, o parâmetro vai entre colchetes, `Pilha[string]`, porque não há argumento de onde deduzi-lo. Os métodos repetem o parâmetro no receptor, `(p *Pilha[T])`, mas não podem ter parâmetros de tipo próprios.
+Ao usar o tipo, o parâmetro vai entre colchetes, `Pilha[string]`, porque não há argumento de onde deduzi-lo. Os métodos repetem o parâmetro no receptor, `(p *Pilha[T])`. Até o Go 1.26, eles não podiam ter parâmetros de tipo próprios; o Go 1.27 passou a aceitar métodos genéricos, mas só em módulos que declaram essa versão, o que não é o caso dos exercícios deste app.
 
 ## Quando o tipo não dá para deduzir
 

@@ -81,7 +81,7 @@ The `go 1.25` line states the minimum language version the module uses. The exer
 
 ## Dependencies
 
-To use a package from another module, `go get` downloads it and records the version in `go.mod`, and `go.sum` keeps the hash of every downloaded file, so nobody can swap the code underneath you:
+To use a package from another module, `go get` downloads it and records the version in `go.mod`, and `go.sum` keeps the hash of every downloaded module, so nobody can swap the code underneath you:
 
 ```text
 $ go get github.com/google/uuid@v1.6.0

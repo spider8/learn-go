@@ -101,6 +101,8 @@ for _, uf := range slices.Sorted(maps.Keys(capitais)) {
 }
 ```
 
+O `maps.Keys` não devolve uma slice, e sim um **iterador**: uma função que entrega as chaves uma a uma, formato que o Go 1.23 trouxe e que o `for range` também sabe percorrer. O `slices.Sorted` consome o iterador e devolve uma slice ordenada.
+
 ## Mapas são referências
 
 Um mapa é, por dentro, um ponteiro para uma estrutura no heap. Atribuir um mapa a outra variável ou passá-lo para uma função não copia os pares: as duas variáveis veem o mesmo mapa.

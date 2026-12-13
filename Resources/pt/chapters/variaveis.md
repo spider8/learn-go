@@ -148,13 +148,15 @@ limite = 4
 fmt.Println(limite)
 ```
 
-O valor de uma constante tem de ser calculável pelo compilador: números, textos, `true`/`false` e contas com eles. O resultado de uma chamada de função, que só existe quando o programa roda, não serve:
+O valor de uma constante tem de ser calculável pelo compilador: números, textos, `true`/`false` e contas com eles:
 
 ```go
 const segundosPorDia = 60 * 60 * 24
 const saudacao = "Olá, " + "Go"
 fmt.Println(segundosPorDia, saudacao)
 ```
+
+O resultado de uma chamada de função comum, que só existe quando o programa roda, não serve: `const agora = time.Now()` não compila.
 
 Uma constante sem tipo declarado tem uma propriedade curiosa: ela é só um número, e ganha tipo quando é usada. Por isso a mesma constante pode entrar numa conta com `int` e noutra com `float64`, sem conversão:
 
@@ -172,4 +174,12 @@ var nivel uint8 = 300
 fmt.Println(nivel)
 ```
 
-O mesmo valor calculado durante a execução não é conferido: ele simplesmente dá a volta, e `uint8(250) + 10` vira `4`. O compilador só pega o que ele consegue ver.
+O mesmo valor calculado durante a execução não é conferido: ele simplesmente dá a volta.
+
+```go
+var nivel uint8 = 250
+nivel += 10
+fmt.Println(nivel)
+```
+
+250 mais 10 daria 260, que não cabe nos 8 bits de um `uint8`, e o que sobra é 4. O compilador só pega o que ele consegue ver: com as duas constantes na mesma conta, `uint8(250) + 10`, ele faria a soma sozinho e recusaria o programa.

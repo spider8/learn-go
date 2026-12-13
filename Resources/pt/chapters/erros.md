@@ -11,7 +11,7 @@ if err != nil {
 fmt.Println("daqui a um ano:", idade+1)
 ```
 
-Quando dá certo, `err` é `nil` e o resultado vale. Quando dá errado, `err` diz o que aconteceu e o resultado é o valor zero do tipo, que não deve ser usado:
+Quando dá certo, `err` é `nil` e o resultado vale. Quando dá errado, `err` diz o que aconteceu e o resultado não deve ser usado: quase sempre é o valor zero do tipo, como aqui, mas nada garante isso.
 
 ```go
 n, err := strconv.Atoi("4x2")
@@ -141,6 +141,31 @@ if errors.As(err, &saldo) {
 ```
 
 Comparar com `==` só funciona com o erro exato, sem embrulho. Prefira `errors.Is` e `errors.As` sempre que o erro puder ter passado por outras funções.
+
+O Go 1.26 trouxe uma forma mais curta, `errors.AsType`, que dispensa a variável declarada antes: `if saldo, ok := errors.AsType[ErroDeSaldo](err); ok { ... }`. O tipo entre colchetes é um parâmetro de tipo, assunto do capítulo de genéricos.
+
+## Um erro nil que não é nil
+
+O capítulo de interfaces avisou de uma armadilha: uma interface que guarda um ponteiro `nil` não é `nil`. Como `error` é uma interface, é com erros que ela mais aparece. Basta a função guardar o erro numa variável do tipo concreto e devolvê-la no fim:
+
+```go
+type ErroDeCampo struct{ Campo string }
+
+func (e *ErroDeCampo) Error() string { return "campo vazio: " + e.Campo }
+
+func Validar(nome string) error {
+	var falha *ErroDeCampo
+	if nome == "" {
+		falha = &ErroDeCampo{Campo: "nome"}
+	}
+	return falha
+}
+
+err := Validar("Ana")
+fmt.Println(err == nil)
+```
+
+O nome não está vazio, e `falha` continua sendo um ponteiro `nil`. Mas o `return falha` o guarda numa interface `error`, que passa a carregar o tipo `*ErroDeCampo`, e quem chama vê um erro onde não houve nenhum. A saída é nunca passar pelo tipo concreto: declare a variável como `error` ou, mais simples, devolva `nil` escrito por extenso no caminho em que deu certo, e `&ErroDeCampo{...}` direto no `return` do caminho que falhou.
 
 ## Pânico
 

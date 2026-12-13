@@ -11,7 +11,7 @@ if err != nil {
 fmt.Println("a year from now:", age+1)
 ```
 
-When it works, `err` is `nil` and the result is valid. When it fails, `err` says what happened and the result is the zero value of its type, which shouldn't be used:
+When it works, `err` is `nil` and the result is valid. When it fails, `err` says what happened and the result shouldn't be used: it is almost always the zero value of its type, as it is here, but nothing guarantees that.
 
 ```go
 n, err := strconv.Atoi("4x2")
@@ -141,6 +141,31 @@ if errors.As(err, &be) {
 ```
 
 Comparing with `==` only works with the exact error, unwrapped. Prefer `errors.Is` and `errors.As` whenever the error may have passed through other functions.
+
+Go 1.26 brought a shorter form, `errors.AsType`, which does away with the variable declared beforehand: `if be, ok := errors.AsType[BalanceError](err); ok { ... }`. The type in square brackets is a type parameter, a topic for the chapter on generics.
+
+## A nil error that isn't nil
+
+The chapter on interfaces warned about a trap: an interface holding a `nil` pointer is not `nil`. Since `error` is an interface, errors are where it shows up most. All it takes is a function that keeps the error in a variable of the concrete type and returns it at the end:
+
+```go
+type FieldError struct{ Field string }
+
+func (e *FieldError) Error() string { return "empty field: " + e.Field }
+
+func Validate(name string) error {
+	var failure *FieldError
+	if name == "" {
+		failure = &FieldError{Field: "name"}
+	}
+	return failure
+}
+
+err := Validate("Ana")
+fmt.Println(err == nil)
+```
+
+The name isn't empty, and `failure` is still a `nil` pointer. But `return failure` stores it in an `error` interface, which now carries the type `*FieldError`, and the caller sees an error where there was none. The way out is never to go through the concrete type: declare the variable as `error` or, simpler, return a literal `nil` on the path that worked, and `&FieldError{...}` straight from the `return` on the path that failed.
 
 ## Panic
 

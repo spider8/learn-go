@@ -148,13 +148,15 @@ limit = 4
 fmt.Println(limit)
 ```
 
-The value of a constant has to be something the compiler can work out: numbers, strings, `true`/`false` and expressions with them. The result of a function call, which only exists when the program runs, won't do:
+The value of a constant has to be something the compiler can work out: numbers, strings, `true`/`false` and expressions with them:
 
 ```go
 const secondsPerDay = 60 * 60 * 24
 const greeting = "Hello, " + "Go"
 fmt.Println(secondsPerDay, greeting)
 ```
+
+The result of an ordinary function call, which only exists when the program runs, won't do: `const now = time.Now()` doesn't compile.
 
 A constant with no declared type has a curious property: it is just a number, and it gets a type when it is used. That is why the same constant can go into an expression with an `int` and another with a `float64`, with no conversion:
 
@@ -172,4 +174,12 @@ var level uint8 = 300
 fmt.Println(level)
 ```
 
-The same value computed while the program runs is not checked: it simply wraps around, and `uint8(250) + 10` becomes `4`. The compiler only catches what it can see.
+The same value computed while the program runs is not checked: it simply wraps around.
+
+```go
+var level uint8 = 250
+level += 10
+fmt.Println(level)
+```
+
+250 plus 10 would be 260, which doesn't fit in the 8 bits of a `uint8`, and what is left is 4. The compiler only catches what it can see: with both constants in the same expression, `uint8(250) + 10`, it would do the sum itself and refuse the program.

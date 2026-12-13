@@ -113,7 +113,7 @@ pilha = append(pilha, outra...)
 fmt.Println(pilha)
 ```
 
-O que o `append` faz depende da capacidade. Se ainda cabe, ele escreve no mesmo array e devolve uma slice mais comprida sobre ele. Se não cabe, aloca um array maior (normalmente o dobro), copia tudo para lá e devolve uma slice sobre o array novo. O array velho fica para o coletor de lixo.
+O que o `append` faz depende da capacidade. Se ainda cabe, ele escreve no mesmo array e devolve uma slice mais comprida sobre ele. Se não cabe, aloca um array maior (o dobro, enquanto a slice é pequena; as grandes crescem em passos menores), copia tudo para lá e devolve uma slice sobre o array novo. O array velho fica para o coletor de lixo.
 
 ```go
 x := []int{1, 2, 3}

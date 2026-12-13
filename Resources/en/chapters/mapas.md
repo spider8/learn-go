@@ -101,6 +101,8 @@ for _, country := range slices.Sorted(maps.Keys(capitals)) {
 }
 ```
 
+`maps.Keys` doesn't return a slice but an **iterator**: a function that hands over the keys one at a time, a form that came with Go 1.23 and that `for range` can also loop over. `slices.Sorted` consumes the iterator and returns a sorted slice.
+
 ## Maps are references
 
 A map is, inside, a pointer to a structure on the heap. Assigning a map to another variable or passing it to a function doesn't copy the pairs: both variables see the same map.

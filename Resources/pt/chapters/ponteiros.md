@@ -76,6 +76,8 @@ fmt.Println(*contador, *p)
 
 Repare em `p.X`: com um ponteiro para struct, o Go segue o ponteiro sozinho, e não é preciso escrever `(*p).X`.
 
+Desde o Go 1.26, o `new` também aceita um valor no lugar do tipo: `new(42)` cria um `int` que já começa em 42 e devolve o endereço dele. Como toda mudança na linguagem, isso só vale em módulos que declaram `go 1.26` ou mais; nos exercícios deste app, que declaram `go 1.25`, o compilador recusa.
+
 E é seguro devolver o endereço de uma variável local. Em C, isso seria um ponteiro para memória já liberada; em Go, o compilador percebe que a variável continua sendo usada depois que a função termina e a coloca no heap, onde o coletor de lixo cuida dela:
 
 ```go
